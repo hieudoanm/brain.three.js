@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import {
-  BoxGeometry,
   BufferGeometry,
   Color,
+  IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
   MathUtils,
@@ -28,12 +28,73 @@ const BRAIN_MODEL_URL =
     ? '/brain.three.js/brain.glb'
     : '/brain.glb';
 
+const PARTICLE_COUNT = 100_000;
+
 const PALETTE = [
   new Color(0x7c3aed),
   new Color(0x22d3ee),
   new Color(0xa78bfa),
   new Color(0xf472b6),
 ];
+
+/**
+ * Area-weighted surface sampling: pick triangles proportional to their area,
+ * then a uniform random point inside via barycentric coordinates. Returns
+ * `count * 3` floats (xyz per sample).
+ */
+const sampleSurface = (
+  geo: BufferGeometry,
+  count: number
+): Float32Array => {
+  const pos = geo.attributes.position;
+  const index = geo.index;
+  const triCount = index ? index.count / 3 : pos.count / 3;
+
+  const cum = new Float64Array(triCount);
+  const a = new Vector3();
+  const ab = new Vector3();
+  const ac = new Vector3();
+  let total = 0;
+  for (let t = 0; t < triCount; t++) {
+    a.fromBufferAttribute(pos, index ? index.getX(t * 3) : t * 3);
+    ab.fromBufferAttribute(pos, index ? index.getX(t * 3 + 1) : t * 3 + 1).sub(a);
+    ac.fromBufferAttribute(pos, index ? index.getX(t * 3 + 2) : t * 3 + 2).sub(a);
+    total += ab.cross(ac).length() * 0.5;
+    cum[t] = total;
+  }
+
+  const corner = (t: number, k: number): number =>
+    index ? index.getX(t * 3 + k) : t * 3 + k;
+
+  const out = new Float32Array(count * 3);
+  const va = new Vector3();
+  const vb = new Vector3();
+  const vc = new Vector3();
+  for (let i = 0; i < count; i++) {
+    const r = Math.random() * total;
+    let lo = 0;
+    let hi = triCount - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (cum[mid] <= r) lo = mid;
+      else hi = mid - 1;
+    }
+    const t = lo;
+    va.fromBufferAttribute(pos, corner(t, 0));
+    vb.fromBufferAttribute(pos, corner(t, 1));
+    vc.fromBufferAttribute(pos, corner(t, 2));
+    let u = Math.random();
+    let v = Math.random();
+    if (u + v > 1) {
+      u = 1 - u;
+      v = 1 - v;
+    }
+    out[i * 3] = va.x + u * (vb.x - va.x) + v * (vc.x - va.x);
+    out[i * 3 + 1] = va.y + u * (vb.y - va.y) + v * (vc.y - va.y);
+    out[i * 3 + 2] = va.z + u * (vb.z - va.z) + v * (vc.z - va.z);
+  }
+  return out;
+};
 
 const VERTEX_SHADER = /* glsl */ `
   attribute float aRotation;
@@ -61,7 +122,7 @@ const VERTEX_SHADER = /* glsl */ `
     // gentle ambient pulse so the cloud feels alive without input
     float pulse = 0.5 + 0.5 * sin(uTime * 1.4 + aRotation * 12.566);
 
-    float scale = aSize + c * 8.0 * uHover + pulse * 0.6 * uHover;
+    float scale = aSize + c * 5.0 * uHover + pulse * 0.4 * uHover;
     vec3 pos = position;
     pos *= scale;
     pos.xz *= rotate(3.14159265 * c * aRotation + 3.14159265 * aRotation * 0.43);
@@ -86,8 +147,14 @@ interface BrainCanvasProps {
   className?: string;
 }
 
+const ROTATE_STEP = Math.PI / 12; // 15° per click
+
 const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [playing, setPlayingState] = useState(true);
+
+  const rotateBy = useRef<(rad: number) => void>(() => {});
+  const toggleSpin = useRef<() => void>(() => {});
 
   useEffect(() => {
     const container = containerRef.current;
@@ -116,6 +183,12 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
     let hasHit = false;
     let hoverTarget = 0;
     let hoverCurrent = 0;
+    let playing = !reducedMotion;
+    let hot = false;
+    const pressed = new Set<string>();
+    let userYaw = 0;
+    let userPitch = 0;
+    let spin = 0;
 
     let brainMesh: Mesh | null = null;
     let points: InstancedMesh | null = null;
@@ -149,20 +222,44 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         points.worldToLocal(pointerWorld.copy(hits[0].point));
         pointerTarget.copy(pointerWorld);
       }
+      if (!playing && hot) frame();
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerMove, { passive: true });
 
+    const ARROW_KEYS = new Set([
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+    ]);
+    const ARROW_YAW = 2.0; // rad/s
+    const ARROW_PITCH = 1.4;
+
     let raf = 0;
     const clock = { t: 0, last: performance.now() };
 
-    const animate = () => {
-      raf = requestAnimationFrame(animate);
+    const frame = () => {
       const now = performance.now();
       const dt = Math.min(0.05, (now - clock.last) / 1000);
       clock.last = now;
-      clock.t += dt;
+      if (playing) {
+        clock.t += dt;
+        spin += dt * 0.15;
+      }
+
+      const yawInput =
+        (pressed.has('ArrowRight') ? 1 : 0) -
+        (pressed.has('ArrowLeft') ? 1 : 0);
+      const pitchInput =
+        (pressed.has('ArrowDown') ? 1 : 0) - (pressed.has('ArrowUp') ? 1 : 0);
+      userYaw += yawInput * ARROW_YAW * dt;
+      userPitch = MathUtils.clamp(
+        userPitch + pitchInput * ARROW_PITCH * dt,
+        -1.2,
+        1.2
+      );
 
       hoverCurrent += (hoverTarget - hoverCurrent) * Math.min(1, dt * 8);
       if (points && material) {
@@ -172,7 +269,11 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         );
         material.uniforms.uHover.value = hoverCurrent;
         material.uniforms.uTime.value = clock.t;
-        if (!reducedMotion) points.rotation.y += dt * 0.15;
+        points.rotation.set(userPitch, spin + userYaw, 0);
+      }
+      // keep the invisible raycast mesh in sync so hover hit-testing stays accurate
+      if (brainMesh) {
+        brainMesh.rotation.set(userPitch, spin + userYaw, 0);
       }
 
       const ease = Math.min(1, dt * 4);
@@ -181,8 +282,78 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
       camera.lookAt(0, 0, 0);
 
       renderer.render(scene, camera);
-      if (reducedMotion) cancelAnimationFrame(raf);
     };
+
+    const animate = () => {
+      raf = requestAnimationFrame(animate);
+      frame();
+    };
+
+    const ensureLoop = () => {
+      if (raf !== 0 || !playing) return;
+      clock.last = performance.now();
+      raf = requestAnimationFrame(animate);
+    };
+
+    const halt = () => {
+      if (raf !== 0) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      frame();
+    };
+
+    const setPlaying = (next: boolean) => {
+      playing = next;
+      setPlayingState(next);
+      if (playing) ensureLoop();
+      else halt();
+    };
+
+    rotateBy.current = (rad: number) => {
+      userYaw += rad;
+      if (!playing) frame();
+    };
+    toggleSpin.current = () => setPlaying(!playing);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!hot) return;
+      if (e.code === 'Space') {
+        if (e.repeat) return;
+        e.preventDefault();
+        setPlaying(!playing);
+        return;
+      }
+      if (ARROW_KEYS.has(e.key)) {
+        e.preventDefault();
+        pressed.add(e.key);
+        if (!playing) frame();
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      pressed.delete(e.key);
+      if (hot && !playing && ARROW_KEYS.has(e.key)) frame();
+    };
+
+    const onHotEnter = () => {
+      hot = true;
+    };
+    const onHotLeave = () => {
+      hot = false;
+      pressed.clear();
+    };
+    const onWindowBlur = () => {
+      hot = false;
+      pressed.clear();
+    };
+
+    container.addEventListener('pointerenter', onHotEnter);
+    container.addEventListener('pointerleave', onHotLeave);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
+    setPlayingState(playing);
 
     new GLTFLoader().load(
       BRAIN_MODEL_URL,
@@ -193,8 +364,8 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         scene.add(source);
 
         const geo = source.geometry as BufferGeometry;
-        const pos = geo.attributes.position;
-        const count = pos.count;
+        const samples = sampleSurface(geo, PARTICLE_COUNT);
+        const count = PARTICLE_COUNT;
 
         material = new ShaderMaterial({
           vertexShader: VERTEX_SHADER,
@@ -206,7 +377,9 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
           },
         });
 
-        const box = new BoxGeometry(0.004, 0.004, 0.004);
+        // detail-0 icosahedron: 12 verts — cheap enough for 100k instances
+        // and reads as a round particle at this size.
+        const particle = new IcosahedronGeometry(0.002, 0);
         const rotationAttr = new InstancedBufferAttribute(
           new Float32Array(count),
           1
@@ -219,19 +392,19 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
           new Float32Array(count * 3),
           3
         );
-        box.setAttribute('aRotation', rotationAttr);
-        box.setAttribute('aSize', sizeAttr);
-        box.setAttribute('aColor', colorAttr);
+        particle.setAttribute('aRotation', rotationAttr);
+        particle.setAttribute('aSize', sizeAttr);
+        particle.setAttribute('aColor', colorAttr);
 
-        points = new InstancedMesh(box, material, count);
+        points = new InstancedMesh(particle, material, count);
         const dummy = new Object3D();
 
         for (let i = 0; i < count; i++) {
-          dummy.position.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+          dummy.position.set(samples[i * 3], samples[i * 3 + 1], samples[i * 3 + 2]);
           dummy.updateMatrix();
           points.setMatrixAt(i, dummy.matrix);
           rotationAttr.setX(i, MathUtils.randFloat(-1, 1));
-          sizeAttr.setX(i, MathUtils.randFloat(0.3, 3));
+          sizeAttr.setX(i, MathUtils.randFloat(0.15, 1.5));
           const c = PALETTE[MathUtils.randInt(0, PALETTE.length - 1)];
           colorAttr.setXYZ(i, c.r, c.g, c.b);
         }
@@ -241,10 +414,10 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         points.instanceMatrix.needsUpdate = true;
 
         scene.add(points);
-        if (reducedMotion) {
-          renderer.render(scene, camera);
+        if (playing) {
+          ensureLoop();
         } else {
-          animate();
+          frame();
         }
       },
       undefined,
@@ -258,6 +431,11 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
       resizeObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerMove);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
+      container.removeEventListener('pointerenter', onHotEnter);
+      container.removeEventListener('pointerleave', onHotLeave);
       scene.traverse((obj) => {
         if (obj instanceof Mesh) {
           obj.geometry?.dispose();
@@ -272,7 +450,39 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
     };
   }, []);
 
-  return <div ref={containerRef} className={className} aria-hidden="true" />;
+  return (
+    <div ref={containerRef} className={className}>
+      <div
+        className="border-base-300 bg-base-100/80 absolute right-3 bottom-3 z-10 flex gap-1 rounded-full border p-1 shadow-sm backdrop-blur"
+        role="group"
+        aria-label="Brain controls">
+        <button
+          type="button"
+          aria-label="Rotate left"
+          title="Rotate left (←)"
+          onClick={() => rotateBy.current(-ROTATE_STEP)}
+          className="btn btn-ghost btn-sm btn-circle">
+          ⟲
+        </button>
+        <button
+          type="button"
+          aria-label={playing ? 'Pause spin' : 'Resume spin'}
+          title="Pause / resume spin (Space)"
+          onClick={() => toggleSpin.current()}
+          className="btn btn-ghost btn-sm btn-circle">
+          {playing ? '⏸' : '▶'}
+        </button>
+        <button
+          type="button"
+          aria-label="Rotate right"
+          title="Rotate right (→)"
+          onClick={() => rotateBy.current(ROTATE_STEP)}
+          className="btn btn-ghost btn-sm btn-circle">
+          ⟳
+        </button>
+      </div>
+    </div>
+  );
 };
 
 export default BrainCanvas;

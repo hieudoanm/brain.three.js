@@ -29,12 +29,12 @@ const FEATURES = [
   {
     icon: PiAtom,
     title: 'GPU instancing',
-    body: 'Thousands of particles render as a single InstancedMesh draw call with custom vertex shaders — smooth 60fps even on integrated GPUs.',
+    body: 'One hundred thousand particles render as a single InstancedMesh draw call with a custom vertex shader — still just one GPU submission per frame.',
   },
   {
     icon: PiCursorClick,
-    title: 'Pointer-reactive',
-    body: 'Hover anywhere on the brain and nearby particles swell, spin, and shift color in a ripple that tracks your cursor in real time.',
+    title: 'Pointer- and keyboard-reactive',
+    body: 'Hover the brain and nearby particles swell, spin, and shift color in a ripple that tracks your cursor. Arrow keys orbit it, and Space pauses the animation.',
   },
   {
     icon: PiPalette,
@@ -92,7 +92,7 @@ const StepCard: FC<{ step: (typeof STEPS)[number]; index: number }> = ({
 const HomePage: NextPage = () => (
   <main>
     <Hero
-      title="A brain, redrawn in ten thousand particles."
+      title="A brain, redrawn in one hundred thousand particles."
       description="brain.three.js renders an interactive 3D brain with Three.js — real GLB geometry exploded into GPU-instanced particles that ripple under your cursor."
       primary={{
         label: 'View source',
@@ -104,14 +104,14 @@ const HomePage: NextPage = () => (
         href: '#how-it-works',
       }}
       stats={[
-        { value: '~10k', label: 'particles' },
+        { value: '~100k', label: 'particles' },
         { value: '1', label: 'draw call' },
         { value: '69 KB', label: 'brain model' },
       ]}>
       <div className="border-base-300 bg-base-100 relative h-[420px] w-full overflow-hidden rounded-2xl border shadow-xl md:h-[520px]">
         <BrainCanvas className="absolute inset-0 h-full w-full" />
         <p className="text-base-content/40 pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 font-mono text-xs">
-          move your cursor across the brain
+          hover to ripple · arrow keys to orbit · space to pause
         </p>
       </div>
     </Hero>

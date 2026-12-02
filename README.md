@@ -1,11 +1,13 @@
 # brain.three.js
 
+[![CI](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml/badge.svg)](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml)
+
 Interactive 3D brain visualizations for the web, built with Three.js.
 
 ## Features
 
 - **Particle brain** (`packages/landing`) — a real GLB brain mesh exploded
-  into ~10k GPU-instanced particles with a custom GLSL vertex shader:
+  into ~100k GPU-instanced particles with a custom GLSL vertex shader:
   pointer proximity swells and spins particles in a ripple, `uTime` drives an
   idle pulse. Inspired by
   [bytezpro/threejs-brain-animation](https://github.com/bytezpro/threejs-brain-animation)
