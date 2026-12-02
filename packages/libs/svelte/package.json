@@ -1,0 +1,63 @@
+{
+  "name": "@brain.three.js/svelte",
+  "version": "0.0.1",
+  "description": "Svelte bindings for @brain.three.js/core — actions and components for 3D brain visualizations",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  },
+  "keywords": [
+    "neuroimaging",
+    "brain",
+    "visualization",
+    "svelte",
+    "three.js"
+  ],
+  "homepage": "https://github.com/hieudoanm/brain.three.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hieudoanm/brain.three.js.git",
+    "directory": "packages/libs/svelte"
+  },
+  "bugs": {
+    "url": "https://github.com/hieudoanm/brain.three.js/issues"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@brain.three.js/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "prettier": "3.10.3",
+    "svelte": "5.60.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

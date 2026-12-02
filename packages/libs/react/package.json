@@ -1,0 +1,66 @@
+{
+  "name": "@brain.three.js/react",
+  "version": "0.0.1",
+  "description": "React bindings for @brain.three.js/core — hooks and components for 3D brain visualizations",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  },
+  "keywords": [
+    "neuroimaging",
+    "brain",
+    "visualization",
+    "react",
+    "three.js"
+  ],
+  "homepage": "https://github.com/hieudoanm/brain.three.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hieudoanm/brain.three.js.git",
+    "directory": "packages/libs/react"
+  },
+  "bugs": {
+    "url": "https://github.com/hieudoanm/brain.three.js/issues"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@brain.three.js/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

@@ -1,0 +1,8 @@
+dist/
+assets/
+tools/convert/.venv/
+.venv/
+node_modules/
+playwright-report/
+test-results/
+assets-extra/
