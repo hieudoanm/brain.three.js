@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+
+# next.js
+.next
+out
+next-env.d.ts
+
+# typescript
+*.tsbuildinfo
+
+# testing
+coverage
+test-results
+playwright-report
+
+# misc
+.DS_Store
+.env*.local
+
+# generated notebook output
+mars/posts/**/data/
+
+# synced from packages/lib (scripts/sync-assets.mjs)
+public/assets/

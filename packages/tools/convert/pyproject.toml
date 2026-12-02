@@ -1,0 +1,15 @@
+[project]
+name = "yabplot-convert"
+version = "0.0.1"
+description = "Offline converter: yabplot data -> web assets for yabplot.js"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "yabplot",
+    "matplotlib",
+    "cmocean",
+    "nibabel",
+    "numpy",
+]
+
+[tool.uv.sources]
+yabplot = { path = "../../../../../teanijarv/yabplot" }
