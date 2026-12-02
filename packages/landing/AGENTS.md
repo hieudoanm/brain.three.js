@@ -38,9 +38,15 @@ pnpm run test     # vitest
 
 - Loads `/brain.glb` via `GLTFLoader` (three/addons), hides the source mesh, and
   renders one `InstancedMesh` of `IcosahedronGeometry` (detail 0) particles —
-  one draw call.
-- Per-instance data lives in `InstancedBufferAttribute`s on the box geometry:
-  `aRotation`, `aSize`, `aColor`. Uniforms: `uPointer`, `uHover`, `uTime`.
+  one draw call. Positions come from `sampleSurface()`, an area-weighted
+  triangle sampler (the GLB has too few vertices for 10k+ points).
+- Per-instance data lives in `InstancedBufferAttribute`s on the particle
+  geometry: `aRotation`, `aSize`, `aColor`. Uniforms: `uPointer`, `uHover`,
+  `uTime`.
+- The control pill offers particle counts of 10k / 100k / 1M
+  (`PARTICLE_COUNTS`); `BrainCanvas` holds the count in state and remounts
+  `BrainCanvasView` via `key={particleCount}`, so switching counts rebuilds the
+  whole WebGL scene (resamples the surface, reallocates attributes).
 - Pointer tracking uses `Raycaster` against the hidden brain mesh; `uPointer` is
   the hit point in `points` local space (the mesh rotates, so `worldToLocal`
   matters).

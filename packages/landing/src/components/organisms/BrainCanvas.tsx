@@ -29,7 +29,8 @@ const BRAIN_MODEL_URL =
     ? '/brain.three.js/brain.glb'
     : '/brain.glb';
 
-const PARTICLE_COUNT = 100_000;
+const PARTICLE_COUNTS = [10_000, 100_000, 1_000_000] as const;
+type ParticleCount = (typeof PARTICLE_COUNTS)[number];
 
 const PALETTE = [
   new Color(0x7c3aed),
@@ -183,13 +184,19 @@ const HEAD_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-interface BrainCanvasProps {
+interface BrainCanvasViewProps {
   className?: string;
+  particleCount: ParticleCount;
+  onCountChange: (count: ParticleCount) => void;
 }
 
 const ROTATE_STEP = Math.PI / 12; // 15° per click
 
-const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
+const BrainCanvasView: FC<BrainCanvasViewProps> = ({
+  className,
+  particleCount,
+  onCountChange,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlayingState] = useState(true);
 
@@ -441,8 +448,8 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
           scene.add(headMesh);
         }
 
-        const samples = sampleSurface(geo, PARTICLE_COUNT);
-        const count = PARTICLE_COUNT;
+        const samples = sampleSurface(geo, particleCount);
+        const count = particleCount;
 
         material = new ShaderMaterial({
           vertexShader: VERTEX_SHADER,
@@ -525,7 +532,9 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+    // particleCount is a dep for lint correctness; the parent remounts this
+    // view via `key={particleCount}`, so the effect still runs once per count.
+  }, [particleCount]);
 
   return (
     <div ref={containerRef} className={className}>
@@ -533,6 +542,17 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         className="border-base-300 bg-base-100/80 absolute right-3 bottom-3 z-10 flex gap-1 rounded-full border p-1 shadow-sm backdrop-blur"
         role="group"
         aria-label="Brain controls">
+        {PARTICLE_COUNTS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={particleCount === n}
+            title={`${n.toLocaleString()} particles`}
+            onClick={() => onCountChange(n)}
+            className={`btn btn-ghost btn-sm ${particleCount === n ? 'btn-active' : ''}`}>
+            {n >= 1_000_000 ? '1M' : `${n / 1000}k`}
+          </button>
+        ))}
         <button
           type="button"
           aria-label="Rotate left"
@@ -559,6 +579,18 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         </button>
       </div>
     </div>
+  );
+};
+
+const BrainCanvas: FC<{ className?: string }> = ({ className }) => {
+  const [particleCount, setParticleCount] = useState<ParticleCount>(100_000);
+  return (
+    <BrainCanvasView
+      key={particleCount}
+      className={className}
+      particleCount={particleCount}
+      onCountChange={setParticleCount}
+    />
   );
 };
 
