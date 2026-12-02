@@ -1,0 +1,7 @@
+# brain.three.js
+
+> brain.three.js — free, open-source Three.js components (MIT) for interactive 3D brain visualizations: particle brains on real GLB geometry, GLSL vertex-shader effects, pointer-reactive ripples.
+
+- Repository: https://github.com/hieudoanm/brain.three.js
+- Site: https://hieudoanm.github.io/brain.three.js/
+- Component: src/components/organisms/BrainCanvas.tsx

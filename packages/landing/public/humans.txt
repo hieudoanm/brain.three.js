@@ -1,0 +1,4 @@
+/* TEAM */
+Project: brain.three.js
+Site: https://hieudoanm.github.io/brain.three.js/
+Source: https://github.com/hieudoanm/brain.three.js
