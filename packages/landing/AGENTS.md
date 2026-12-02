@@ -45,11 +45,16 @@ pnpm run test     # vitest
   the hit point in `points` local space (the mesh rotates, so `worldToLocal`
   matters).
 - Keyboard controls are scoped to `hot` (pointer over the canvas): arrow keys
-  orbit the brain (`userYaw`/`userPitch`, pitch clamped ±1.2 rad) and Space
-  toggles the RAF loop (`playing`). When stopped, `frame()` still runs once per
+  orbit the brain (`userYaw`/`userPitch`, pitch clamped ±1.2 rad), Space
+  toggles the RAF loop (`playing`), and `H` toggles the head sphere
+  (`headOn`/`headMesh.visible`). When stopped, `frame()` still runs once per
   key/pointer event so manual rotation and hover stay responsive; `spin` only
   advances while `playing`, freezing `uTime` and the shader pulse. The hidden
-  raycast mesh mirrors the same rotation each frame.
+  raycast mesh and head sphere mirror the particle rotation each frame.
+- The "head" is a `SphereGeometry` (radius = GLB `boundingSphere.radius * 1.04`,
+  center baked into geometry via `translate`) with a fresnel + lat/long grid
+  `ShaderMaterial` — `transparent`, `depthWrite: false`, `renderOrder: 2` so it
+  draws as a glass shell over the particles.
 - No `three-instanced-uniforms-mesh`, no glslify, no gsap — shaders are inline
   template strings. Keep it that way unless a second effect needs sharing.
 - Respects `prefers-reduced-motion` (renders one static frame, no RAF loop).

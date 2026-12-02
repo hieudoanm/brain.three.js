@@ -111,7 +111,7 @@ const HomePage: NextPage = () => (
       <div className="border-base-300 bg-base-100 relative h-[420px] w-full overflow-hidden rounded-2xl border shadow-xl md:h-[520px]">
         <BrainCanvas className="absolute inset-0 h-full w-full" />
         <p className="text-base-content/40 pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 font-mono text-xs">
-          hover to ripple · arrow keys to orbit · space to pause
+          hover to ripple · arrow keys to orbit · space to pause · h for head
         </p>
       </div>
     </Hero>

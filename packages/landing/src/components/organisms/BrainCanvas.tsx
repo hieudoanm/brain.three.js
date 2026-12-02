@@ -15,6 +15,7 @@ import {
   Raycaster,
   Scene,
   ShaderMaterial,
+  SphereGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -143,6 +144,45 @@ const FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+const HEAD_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vView;
+
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vView = normalize(-mvPosition.xyz);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const HEAD_FRAGMENT_SHADER = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uTime;
+
+  varying vec3 vNormal;
+  varying vec3 vView;
+
+  void main() {
+    vec3 n = normalize(vNormal);
+    vec3 v = normalize(vView);
+
+    // glassy rim — bright at the silhouette, nearly invisible face-on
+    float fres = pow(1.0 - abs(dot(n, v)), 2.4);
+
+    // faint meridian/parallel grid so the sphere reads as a globe
+    float meridians = abs(sin(atan(n.z, n.x) * 36.0));
+    float parallels = abs(sin(n.y * 56.0));
+    float grid =
+      smoothstep(0.993, 1.0, max(meridians, parallels)) *
+      (0.28 + 0.08 * sin(uTime * 1.5));
+
+    float alpha = fres * 0.8 + grid + 0.03;
+    vec3 col = mix(uColor, vec3(1.0), fres * 0.55);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 interface BrainCanvasProps {
   className?: string;
 }
@@ -193,6 +233,9 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
     let brainMesh: Mesh | null = null;
     let points: InstancedMesh | null = null;
     let material: ShaderMaterial | null = null;
+    let headMesh: Mesh | null = null;
+    let headMaterial: ShaderMaterial | null = null;
+    let headOn = true;
 
     const resize = () => {
       const { width, height } = container.getBoundingClientRect();
@@ -271,10 +314,12 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         material.uniforms.uTime.value = clock.t;
         points.rotation.set(userPitch, spin + userYaw, 0);
       }
-      // keep the invisible raycast mesh in sync so hover hit-testing stays accurate
-      if (brainMesh) {
-        brainMesh.rotation.set(userPitch, spin + userYaw, 0);
-      }
+      if (headMaterial) headMaterial.uniforms.uTime.value = clock.t;
+      // keep the invisible raycast mesh and the head sphere in sync so
+      // hover hit-testing and the globe grid stay aligned with the brain
+      const rot = points ? points.rotation : brainMesh?.rotation;
+      if (brainMesh && rot) brainMesh.rotation.copy(rot);
+      if (headMesh && rot) headMesh.rotation.copy(rot);
 
       const ease = Math.min(1, dt * 4);
       camera.position.x += (cameraGoal.x - camera.position.x) * ease;
@@ -324,6 +369,13 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         setPlaying(!playing);
         return;
       }
+      if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        headOn = !headOn;
+        if (headMesh) headMesh.visible = headOn;
+        if (!playing) frame();
+        return;
+      }
       if (ARROW_KEYS.has(e.key)) {
         e.preventDefault();
         pressed.add(e.key);
@@ -364,6 +416,31 @@ const BrainCanvas: FC<BrainCanvasProps> = ({ className }) => {
         scene.add(source);
 
         const geo = source.geometry as BufferGeometry;
+
+        // translucent "cranium" sphere enclosing the brain
+        geo.computeBoundingSphere();
+        const bounds = geo.boundingSphere;
+        if (bounds) {
+          headMaterial = new ShaderMaterial({
+            vertexShader: HEAD_VERTEX_SHADER,
+            fragmentShader: HEAD_FRAGMENT_SHADER,
+            uniforms: {
+              uColor: { value: PALETTE[0].clone() },
+              uTime: { value: 0 },
+            },
+            transparent: true,
+            depthWrite: false,
+          });
+          // bake the brain's center offset into the geometry so the sphere
+          // rotates around the same scene-origin pivot as the particles
+          const headGeo = new SphereGeometry(bounds.radius * 1.04, 96, 64);
+          headGeo.translate(bounds.center.x, bounds.center.y, bounds.center.z);
+          headMesh = new Mesh(headGeo, headMaterial);
+          headMesh.visible = headOn;
+          headMesh.renderOrder = 2;
+          scene.add(headMesh);
+        }
+
         const samples = sampleSurface(geo, PARTICLE_COUNT);
         const count = PARTICLE_COUNT;
 
