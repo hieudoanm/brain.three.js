@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
   <defs>
     <pattern id="sqgrid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M32 0H0V32" fill="none" stroke="#E6E8ED" stroke-opacity=".045"/>
+      <path d="M32 0H0V32" fill="none" stroke="#e6e8ed" stroke-opacity=".045"/>
     </pattern>
     <linearGradient id="sqbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#1B1E26"/>
@@ -13,28 +13,28 @@
   <rect width="1080" height="1080" fill="url(#sqgrid)"/>
 
   <!-- Header -->
-  <g font-family="Arial, Helvetica, sans-serif" fill="#E6E8ED">
+  <g font-family="Arial, Helvetica, sans-serif" fill="#e6e8ed">
     <text x="72" y="76" font-size="17" font-weight="700" letter-spacing="3">BRAIN.THREE.JS</text>
-    <text x="1008" y="76" text-anchor="end" font-size="12" letter-spacing="2" fill="#7D8492">github.com/hieudoanm/brain.three.js</text>
+    <text x="1008" y="76" text-anchor="end" font-size="12" letter-spacing="2" fill="#e6e8ed">github.com/hieudoanm/brain.three.js</text>
   </g>
-  <path d="M72 100H1008" stroke="#E6E8ED" stroke-opacity=".18"/>
+  <path d="M72 100H1008" stroke="#e6e8ed" stroke-opacity=".18"/>
 
   <!-- Mark in rounded box + title, centered as a group -->
   <g transform="translate(330 215) scale(1.0)">
       <defs>
         <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#E6E8ED"/>
-          <stop offset="55%" stop-color="#E6E8ED"/>
-          <stop offset="100%" stop-color="#E6E8ED"/>
+          <stop offset="0%" stop-color="#181A20"/>
+          <stop offset="55%" stop-color="#181A20"/>
+          <stop offset="100%" stop-color="#181A20"/>
         </linearGradient>
         <radialGradient id="nodeGrad" cx="35%" cy="30%" r="80%">
-          <stop offset="0%" stop-color="#E6E8ED"/>
-          <stop offset="100%" stop-color="#E6E8ED"/>
+          <stop offset="0%" stop-color="#181A20"/>
+          <stop offset="100%" stop-color="#181A20"/>
         </radialGradient>
       </defs>
       <rect width="420" height="420" rx="96" fill="#AC91F5"/>
       <!-- neural node constellation -->
-      <g stroke="#E6E8ED" stroke-width="6" stroke-linecap="round" opacity="0.85">
+      <g stroke="#181A20" stroke-width="6" stroke-linecap="round" opacity="0.85">
         <line x1="150" y1="150" x2="230" y2="120"/>
         <line x1="230" y1="120" x2="290" y2="190"/>
         <line x1="230" y1="120" x2="180" y2="230"/>
@@ -50,14 +50,14 @@
         <circle cx="180" cy="230" r="24"/>
         <circle cx="240" cy="280" r="30"/>
       </g>
-      <circle cx="290" cy="190" r="9" fill="#E6E8ED"/>
-      <circle cx="240" cy="280" r="11" fill="#E6E8ED"/>
+      <circle cx="290" cy="190" r="9" fill="#181A20"/>
+      <circle cx="240" cy="280" r="11" fill="#181A20"/>
   </g>
-  <text x="540" y="780" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="80" font-weight="700" letter-spacing="8" fill="#E6E8ED">BRAIN.THREE.JS</text>
+  <text x="540" y="780" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="80" font-weight="700" letter-spacing="8" fill="#e6e8ed">BRAIN.THREE.JS</text>
 
   <!-- Footer -->
-  <path d="M72 940H1008" stroke="#E6E8ED" stroke-opacity=".18"/>
-  <g font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#7D8492" letter-spacing="1.5">
+  <path d="M72 940H1008" stroke="#e6e8ed" stroke-opacity=".18"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#e6e8ed" letter-spacing="1.5">
     <text x="72" y="978">@hieudoanm</text>
     <text x="1008" y="978" text-anchor="end">hieudoanm.github.io/brain.three.js/</text>
   </g>
