@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0D0B16"/>
+      <stop offset="0%" stop-color="#AC91F5"/>
       <stop offset="100%" stop-color="#1E1445"/>
     </linearGradient>
     <linearGradient id="mark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7C3AED"/>
-      <stop offset="100%" stop-color="#22D3EE"/>
+      <stop offset="0%" stop-color="#AC91F5"/>
+      <stop offset="100%" stop-color="#E6E8ED"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
   <g transform="translate(120 165) scale(0.72)">
     <rect width="420" height="420" rx="96" fill="url(#mark)" opacity="0.95"/>
-    <g stroke="#22D3EE" stroke-width="6" stroke-linecap="round" opacity="0.85">
+    <g stroke="#E6E8ED" stroke-width="6" stroke-linecap="round" opacity="0.85">
       <line x1="150" y1="150" x2="230" y2="120"/>
       <line x1="230" y1="120" x2="290" y2="190"/>
       <line x1="230" y1="120" x2="180" y2="230"/>
@@ -20,17 +20,17 @@
       <line x1="180" y1="230" x2="240" y2="280"/>
       <line x1="150" y1="150" x2="180" y2="230"/>
     </g>
-    <g fill="#EDE9FE">
+    <g fill="#E6E8ED">
       <circle cx="150" cy="150" r="26"/>
       <circle cx="230" cy="120" r="34"/>
       <circle cx="290" cy="190" r="22"/>
       <circle cx="180" cy="230" r="24"/>
       <circle cx="240" cy="280" r="30"/>
     </g>
-    <circle cx="290" cy="190" r="9" fill="#22D3EE"/>
-    <circle cx="240" cy="280" r="11" fill="#F472B6"/>
+    <circle cx="290" cy="190" r="9" fill="#E6E8ED"/>
+    <circle cx="240" cy="280" r="11" fill="#E6E8ED"/>
   </g>
   <text x="480" y="330" font-family="Inter, sans-serif" font-size="72" font-weight="700" fill="#ECE9F7">brain.three.js</text>
-  <text x="480" y="400" font-family="Inter, sans-serif" font-size="30" fill="#A78BFA">Interactive 3D brains, rendered with Three.js.</text>
+  <text x="480" y="400" font-family="Inter, sans-serif" font-size="30" fill="#E6E8ED">Interactive 3D brains, rendered with Three.js.</text>
   <text x="480" y="470" font-family="Inter, sans-serif" font-size="24" fill="#67E8F9">MIT · open source</text>
 </svg>
