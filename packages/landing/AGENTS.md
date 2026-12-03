@@ -73,7 +73,7 @@ pnpm run test     # vitest
 - `basePath`/`assetPrefix` are `/brain.three.js` in production builds;
   `next/link` and metadata handle it automatically, raw asset paths must include
   it (see the `LOGO`/`BRAIN_MODEL_URL` constants).
-- Theme is light/dark via `data-theme="brainthree"`/`"brainthree-dark"` on
+- Themes are `data-theme="brainthree-light"`/`"brainthree-dark"` on
   `<html>`; the init script in `layout.tsx` must stay in sync with
   `ThemeToggle`'s storage key (`brainthree-theme`) and theme names.
 - Fonts: Inter via `next/font`; mono stack for terminal/code only.
