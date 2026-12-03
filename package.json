@@ -4,7 +4,7 @@
   "private": true,
   "description": "brain.three.js \u2014 interactive 3D brain visualizations with Three.js",
   "license": "MIT",
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": "26.14.0"
   },
