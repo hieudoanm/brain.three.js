@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E6E8ED"/>
+      <stop offset="55%" stop-color="#E6E8ED"/>
+      <stop offset="100%" stop-color="#E6E8ED"/>
+    </linearGradient>
+    <radialGradient id="nodeGrad" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#E6E8ED"/>
+      <stop offset="100%" stop-color="#E6E8ED"/>
+    </radialGradient>
+  </defs>
+  <rect width="420" height="420" rx="96" fill="#AC91F5"/>
+  <!-- neural node constellation -->
+  <g stroke="#E6E8ED" stroke-width="6" stroke-linecap="round" opacity="0.85">
+    <line x1="150" y1="150" x2="230" y2="120"/>
+    <line x1="230" y1="120" x2="290" y2="190"/>
+    <line x1="230" y1="120" x2="180" y2="230"/>
+    <line x1="290" y1="190" x2="240" y2="280"/>
+    <line x1="180" y1="230" x2="240" y2="280"/>
+    <line x1="150" y1="150" x2="180" y2="230"/>
+    <line x1="230" y1="120" x2="240" y2="280" opacity="0.5"/>
+  </g>
+  <g fill="url(#nodeGrad)">
+    <circle cx="150" cy="150" r="26"/>
+    <circle cx="230" cy="120" r="34"/>
+    <circle cx="290" cy="190" r="22"/>
+    <circle cx="180" cy="230" r="24"/>
+    <circle cx="240" cy="280" r="30"/>
+  </g>
+  <circle cx="290" cy="190" r="9" fill="#E6E8ED"/>
+  <circle cx="240" cy="280" r="11" fill="#E6E8ED"/>
+</svg>
