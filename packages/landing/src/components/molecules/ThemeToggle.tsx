@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import { PiMoon, PiSun } from 'react-icons/pi';
 
 export const THEME_STORAGE_KEY = 'brainthree-theme';
-export const LIGHT_THEME = 'brainthree';
+export const LIGHT_THEME = 'brainthree-light';
 export const DARK_THEME = 'brainthree-dark';
 
 const toggleTheme = () => {

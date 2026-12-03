@@ -1,12 +1,12 @@
 @import 'tailwindcss';
 
 @plugin 'daisyui' {
-  themes: brainthree --default;
+  themes: brainthree-dark --default, brainthree-light;
 }
 
 @plugin 'daisyui/theme' {
-  name: 'brainthree';
-  default: true;
+  name: 'brainthree-light';
+  default: false;
   prefersdark: false;
   color-scheme: 'light';
   --color-base-100: #ffffff;
@@ -41,21 +41,21 @@
 
 @plugin 'daisyui/theme' {
   name: 'brainthree-dark';
-  default: false;
-  prefersdark: false;
+  default: true;
+  prefersdark: true;
   color-scheme: 'dark';
-  --color-base-100: #0d0b16;
-  --color-base-200: #17142a;
-  --color-base-300: #2e2a4a;
-  --color-base-content: #ece9f7;
+  --color-base-100: #121212;
+  --color-base-200: #181818;
+  --color-base-300: #282828;
+  --color-base-content: #ffffff;
   --color-primary: #a78bfa;
   --color-primary-content: #140f2e;
   --color-secondary: #818cf8;
   --color-secondary-content: #0d0b16;
   --color-accent: #22d3ee;
   --color-accent-content: #0d0b16;
-  --color-neutral: oklch(14% 0.005 55);
-  --color-neutral-content: oklch(92% 0.004 60);
+  --color-neutral: #535353;
+  --color-neutral-content: #ffffff;
   --color-info: oklch(74% 0.16 232.661);
   --color-info-content: oklch(29% 0.066 243.157);
   --color-success: oklch(76% 0.177 163.223);
@@ -76,7 +76,7 @@
 
 /* theme toggle icons: moon shows in light mode, sun in dark mode */
 [data-theme='brainthree-dark'] .theme-icon-moon,
-[data-theme='brainthree'] .theme-icon-sun {
+[data-theme='brainthree-light'] .theme-icon-sun {
   display: none;
 }
 
