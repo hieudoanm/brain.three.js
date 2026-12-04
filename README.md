@@ -1,6 +1,6 @@
 # brain.three.js
 
-[![CI](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml/badge.svg)](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml)
+[![CI](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml/badge.svg)](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Interactive 3D brain visualizations for the web, built with Three.js.
 
@@ -49,3 +49,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
 Per-package conventions live in each package's `AGENTS.md`.
+
+## License
+
+[MIT](LICENSE)
