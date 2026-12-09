@@ -17,16 +17,20 @@ const LOGO =
     ? '/brain.three.js/logo.svg'
     : '/logo.svg';
 
-const NAV_LINKS: { label: string; href: string }[] = [];
+const NAV_LINKS: { label: string; href: string }[] = [
+  { label: 'Hero', href: '/hero' },
+  { label: 'Explorer', href: '/explorer' },
+  { label: 'Visualisation', href: '/visualisation' },
+];
 
 const DESCRIPTION =
-  'brain.three.js — free, open-source Three.js building blocks for interactive 3D brain visualizations. Particle brains, neural pathways, and shader-driven cortex rendering for the web.';
+  'Brain in 3D — free, open-source Three.js building blocks for interactive 3D brain visualizations. Particle brains, neural pathways, and shader-driven cortex rendering for the web.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://hieudoanm.github.io/brain.three.js/'),
   title: {
-    default: 'brain.three.js',
-    template: '%s — brain.three.js',
+    default: 'Brain in 3D',
+    template: '%s — Brain in 3D',
   },
   description: DESCRIPTION,
   keywords: [
@@ -42,9 +46,9 @@ export const metadata: Metadata = {
   authors: [{ name: 'Hieu Doan', url: 'https://hieudoanm.github.io' }],
   category: 'science',
   openGraph: {
-    siteName: 'brain.three.js',
+    siteName: 'Brain in 3D',
     type: 'website',
-    title: 'brain.three.js',
+    title: 'Brain in 3D',
     description: DESCRIPTION,
     url: 'https://hieudoanm.github.io/brain.three.js/',
     images: ['/og.png'],
@@ -63,13 +67,13 @@ const JSON_LD = {
   '@graph': [
     {
       '@type': 'WebSite',
-      name: 'brain.three.js',
+      name: 'Brain in 3D',
       url: 'https://hieudoanm.github.io/brain.three.js/',
       description: DESCRIPTION,
     },
     {
       '@type': 'SoftwareSourceCode',
-      name: 'brain.three.js',
+      name: 'Brain in 3D',
       codeRepository: 'https://github.com/hieudoanm/brain.three.js',
       programmingLanguage: 'TypeScript',
       description:
@@ -96,14 +100,14 @@ const RootLayout: FC<RootLayoutProps> = ({ children }) => (
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
       <Navbar
-        name="brain.three.js"
+        name="Brain in 3D"
         logoSrc={LOGO}
         links={NAV_LINKS}
         githubUrl={GITHUB}
       />
       {children}
       <Footer
-        name="brain.three.js"
+        name="Brain in 3D"
         tagline="Interactive 3D brains with Three.js · MIT licensed"
         githubUrl={GITHUB}
       />

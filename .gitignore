@@ -8,3 +8,9 @@ out/
 
 # tracers
 .tracers/cache/
+
+# data pipeline
+packages/data/raw/
+packages/data/processed/
+packages/data/__pycache__/
+__pycache__/

@@ -21,6 +21,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { PiGlobe } from 'react-icons/pi';
 
 // next.config.ts sets basePath/assetPrefix to /brain.three.js in production;
 // static files are served under it, so mirror that here.
@@ -44,10 +45,7 @@ const PALETTE = [
  * then a uniform random point inside via barycentric coordinates. Returns
  * `count * 3` floats (xyz per sample).
  */
-const sampleSurface = (
-  geo: BufferGeometry,
-  count: number
-): Float32Array => {
+const sampleSurface = (geo: BufferGeometry, count: number): Float32Array => {
   const pos = geo.attributes.position;
   const index = geo.index;
   const triCount = index ? index.count / 3 : pos.count / 3;
@@ -59,8 +57,12 @@ const sampleSurface = (
   let total = 0;
   for (let t = 0; t < triCount; t++) {
     a.fromBufferAttribute(pos, index ? index.getX(t * 3) : t * 3);
-    ab.fromBufferAttribute(pos, index ? index.getX(t * 3 + 1) : t * 3 + 1).sub(a);
-    ac.fromBufferAttribute(pos, index ? index.getX(t * 3 + 2) : t * 3 + 2).sub(a);
+    ab.fromBufferAttribute(pos, index ? index.getX(t * 3 + 1) : t * 3 + 1).sub(
+      a
+    );
+    ac.fromBufferAttribute(pos, index ? index.getX(t * 3 + 2) : t * 3 + 2).sub(
+      a
+    );
     total += ab.cross(ac).length() * 0.5;
     cum[t] = total;
   }
@@ -199,9 +201,11 @@ const BrainCanvasView: FC<BrainCanvasViewProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlayingState] = useState(true);
+  const [headOn, setHeadOnState] = useState(true);
 
   const rotateBy = useRef<(rad: number) => void>(() => {});
   const toggleSpin = useRef<() => void>(() => {});
+  const toggleHead = useRef<() => void>(() => {});
 
   useEffect(() => {
     const container = containerRef.current;
@@ -368,6 +372,14 @@ const BrainCanvasView: FC<BrainCanvasViewProps> = ({
     };
     toggleSpin.current = () => setPlaying(!playing);
 
+    const setHead = (next: boolean) => {
+      headOn = next;
+      if (headMesh) headMesh.visible = next;
+      setHeadOnState(next);
+      if (!playing) frame();
+    };
+    toggleHead.current = () => setHead(!headOn);
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (!hot) return;
       if (e.code === 'Space') {
@@ -378,9 +390,7 @@ const BrainCanvasView: FC<BrainCanvasViewProps> = ({
       }
       if (e.key === 'h' || e.key === 'H') {
         e.preventDefault();
-        headOn = !headOn;
-        if (headMesh) headMesh.visible = headOn;
-        if (!playing) frame();
+        setHead(!headOn);
         return;
       }
       if (ARROW_KEYS.has(e.key)) {
@@ -484,7 +494,11 @@ const BrainCanvasView: FC<BrainCanvasViewProps> = ({
         const dummy = new Object3D();
 
         for (let i = 0; i < count; i++) {
-          dummy.position.set(samples[i * 3], samples[i * 3 + 1], samples[i * 3 + 2]);
+          dummy.position.set(
+            samples[i * 3],
+            samples[i * 3 + 1],
+            samples[i * 3 + 2]
+          );
           dummy.updateMatrix();
           points.setMatrixAt(i, dummy.matrix);
           rotationAttr.setX(i, MathUtils.randFloat(-1, 1));
@@ -576,6 +590,15 @@ const BrainCanvasView: FC<BrainCanvasViewProps> = ({
           onClick={() => rotateBy.current(ROTATE_STEP)}
           className="btn btn-ghost btn-sm btn-circle">
           ⟳
+        </button>
+        <button
+          type="button"
+          aria-pressed={headOn}
+          aria-label={headOn ? 'Hide head sphere' : 'Show head sphere'}
+          title={headOn ? 'Hide head sphere (H)' : 'Show head sphere (H)'}
+          onClick={() => toggleHead.current()}
+          className={`btn btn-ghost btn-sm btn-circle ${headOn ? 'btn-active' : ''}`}>
+          <PiGlobe className="h-4 w-4" />
         </button>
       </div>
     </div>

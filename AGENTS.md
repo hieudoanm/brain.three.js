@@ -10,6 +10,9 @@ component.
 
 - `packages/landing` — `@brain/landing`, Next.js 16 static export under
   `basePath: /brain.three.js`, deployed to GitHub Pages. See its `AGENTS.md`.
+- `packages/data` — FlyWire connectome pipeline (fetch.py downloads Zenodo
+  10676866 into gitignored `raw/`, process.py emits web-ready bins into
+  `landing/public/data/`). See its `AGENTS.md`.
 - `assets/` — branding SVG sources; `svg-to-png.sh` regenerates PNGs,
   `sync-assets.sh` copies into `packages/landing/public/`.
 - `docs/` — product spec.

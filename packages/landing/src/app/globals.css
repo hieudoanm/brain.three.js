@@ -1,7 +1,9 @@
 @import 'tailwindcss';
 
 @plugin 'daisyui' {
-  themes: brainthree-dark --default, brainthree-light;
+  themes:
+    brainthree-dark --default,
+    brainthree-light;
 }
 
 @plugin 'daisyui/theme' {
@@ -27,10 +29,10 @@
   --color-success-content: oklch(100% 0 0);
   --color-warning: oklch(54.2% 0.105 86.3);
   --color-warning-content: oklch(100% 0 0);
-  --color-error: oklch(55.2% 0.170 18.9);
+  --color-error: oklch(55.2% 0.17 18.9);
   --color-error-content: oklch(100% 0 0);
   /* Extended Palette */
-  --color-red: oklch(55.2% 0.170 18.9);
+  --color-red: oklch(55.2% 0.17 18.9);
   --color-orange: oklch(53.9% 0.137 45);
   --color-yellow: oklch(54.2% 0.105 86.3);
   --color-green: oklch(51.9% 0.104 157.1);
@@ -55,7 +57,7 @@
   --color-base-200: oklch(25.7% 0.016 269.1);
   --color-base-300: oklch(29.7% 0.019 268);
   --color-base-content: oklch(93.1% 0.007 268.5);
-  --color-primary: oklch(72.1% 0.144 295.0);
+  --color-primary: oklch(72.1% 0.144 295);
   --color-primary-content: oklch(21.8% 0.012 270.8);
   --color-secondary: oklch(72.1% 0.144 295);
   --color-secondary-content: oklch(21.8% 0.012 270.8);
@@ -104,4 +106,21 @@
 .btn-outline:hover {
   border-color: color-mix(in oklab, currentColor 50%, transparent);
   background-color: color-mix(in oklab, currentColor 8%, transparent);
+}
+
+/* ---------- universal brain (vendor/brain3d): fill its container ---------- */
+
+.brain3d-host > canvas {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+}
+
+/* hero constellation (vendor/hero): canvas fills its mount element */
+.hero-host > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
 }

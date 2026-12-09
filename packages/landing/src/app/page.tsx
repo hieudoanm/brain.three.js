@@ -1,6 +1,6 @@
 import type { Metadata, NextPage } from 'next';
 import type { FC } from 'react';
-import BrainCanvas from '@/components/organisms/BrainCanvas';
+import HeroConstellation from '@/components/organisms/HeroConstellation';
 import CTA from '@/components/molecules/CTA';
 import Features from '@/components/molecules/Features';
 import Hero from '@/components/molecules/Hero';
@@ -93,7 +93,7 @@ const HomePage: NextPage = () => (
   <main>
     <Hero
       title="A brain, redrawn in one hundred thousand particles."
-      description="brain.three.js renders an interactive 3D brain with Three.js — real GLB geometry exploded into GPU-instanced particles that ripple under your cursor."
+      description="Brain in 3D renders interactive 3D brains with Three.js — GPU-instanced particles, connectome explorers, and cinematic point-cloud formations."
       primary={{
         label: 'View source',
         href: GITHUB,
@@ -104,14 +104,14 @@ const HomePage: NextPage = () => (
         href: '#how-it-works',
       }}
       stats={[
-        { value: '~100k', label: 'particles' },
-        { value: '1', label: 'draw call' },
-        { value: '69 KB', label: 'brain model' },
+        { value: '8,100', label: 'points' },
+        { value: '7', label: 'formations' },
+        { value: '16s', label: 'morph loop' },
       ]}>
       <div className="border-base-300 bg-base-100 relative h-[420px] w-full overflow-hidden rounded-2xl border shadow-xl md:h-[520px]">
-        <BrainCanvas className="absolute inset-0 h-full w-full" />
-        <p className="text-base-content/40 pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 font-mono text-xs">
-          hover to ripple · arrow keys to orbit · space to pause · h for head
+        <HeroConstellation className="absolute inset-0 h-full w-full" />
+        <p className="text-base-content/40 pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 font-mono text-xs">
+          ambient point-cloud brain · morphs through 7 formations
         </p>
       </div>
     </Hero>
