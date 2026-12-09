@@ -35,18 +35,27 @@ pnpm run test     # vitest
   `aColor`/`aColor2` crossfade (`uMix`), shader superellipse point sprites,
   fresnel rim shell. Uses `loadOverview()` (skips `neurons.bin`).
 - `src/components/organisms/UniversalBrain.tsx` — Meta's universal human cortex
-  (tab on `/visualisation`): vendors `public/vendor/brain3d/` verbatim (their
-  raw-WebGL `brain3d.js` + `mesh.js`/`maps.js` data) and calls
-  `window.Brain3D.mount()`; `__BRAIN3D_DATA` must be set before the script
-  evaluates.
+  (tab on `/visualisation`): three.js port in `src/components/meta/brains/`
+  (device tabs × task viewers, `BrainsGrid`); data blobs `mesh.js`/`maps.js`
+  bundled under `src/lib/meta/blobs/` via `loadBrains()`.
 - `src/components/organisms/HeroConstellation.tsx` — Meta's hero point-cloud
-  head (tab on `/visualisation`): vendors `public/vendor/hero/` (formations_*
-  - `hero.js` + `data.js` + poster); loads scripts in order, then
-    `window.HeroConstellation.mount()`. `window.ASSETS` maps their asset paths.
+  head (tab on `/visualisation`): three.js port in `src/components/meta/hero/`
+  plus the seven `LayerCard` previews; formations bundled under
+  `src/lib/meta/blobs/` via `loadHero()`.
 - `src/components/organisms/BrainBenchmarks.tsx` — bar chart of Meta's
-  `DATA.board` scores (same `data.js`).
+  `DATA.board` scores (`src/lib/meta/blobs/bench.js`, lazy-imported).
+- `src/lib/meta/` — Meta's packed data blobs (`blobs/*.js` set
+  `window.HERO_CONSTELLATION_PARTS`/`window.BRAIN3D`; `bench.js` exports
+  `DATA`) + `decode.js` (binary decoders) + `load.js` (dynamic `import()`
+  loaders — keeps ~1.2 MB out of the SSR bundle and off the server render).
+- `src/components/meta/` — the three.js ports of Meta's raw-WebGL demos: `hero/`
+  (constellation morph + digits + occluder + fNIRS lights, GLSL in
+  `shaders/*.vert|frag|glsl` composed by `glsl.js` via `?raw` — needs the
+  `type: 'text'` turbopack rule in `next.config.ts`) and `brains/` (brain3d
+  surface/sensor viewers). `hero/component.jsx` accepts `frozenT`/`layers` props
+  for the `/hero/*` seek pages (`HeroSeek.tsx`).
 - `VisualisationTabs.tsx` keeps all four canvases mounted (hidden) so WebGL
-  state survives tab switches; each vendor script lazy-loads on first visit.
+  state survives tab switches; meta blobs lazy-load on first visit.
 - `src/app/globals.css` — Tailwind v4 imports + the custom DaisyUI `brainthree`
   light/dark themes.
 - `public/` — `favicon.ico`, `favicon.svg`, `logo.*`, `og.png`/`og.svg`,

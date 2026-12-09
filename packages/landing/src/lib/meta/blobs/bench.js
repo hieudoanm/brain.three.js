@@ -1,4 +1,4 @@
-const DATA = {
+export const DATA = {
   board: {
     eeg: [
       ['Universal Brain Model', 46.9],

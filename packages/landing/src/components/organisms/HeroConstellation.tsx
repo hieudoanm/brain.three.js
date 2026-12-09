@@ -1,90 +1,57 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { PiSparkle } from 'react-icons/pi';
+import { loadHero } from '@/lib/meta/load.js';
+import HeroView from '@/components/meta/hero/component.jsx';
+import LayerCard from '@/components/meta/hero/layer-card.jsx';
 
-// Meta's hero constellation (vendored in public/vendor/hero/): 8,100 points
-// morphing through head/brain formations. hero.js is raw WebGL and exposes
-// window.HeroConstellation.mount() when not on aidemos.atmeta.com (TESTING).
+// Meta's hero constellation, ported to three.js (src/components/meta/hero/)
+// — the packed formations are bundled via src/lib/meta instead of public/vendor.
 
-const BASE = process.env.NODE_ENV === 'production' ? '/brain.three.js' : '';
-const DIR = `${BASE}/vendor/hero`;
-
-const SCRIPTS = [
-  `${DIR}/formations_0.js`,
-  `${DIR}/formations_1.js`,
-  `${DIR}/formations_2.js`,
-  `${DIR}/formations_3.js`,
-  `${DIR}/hero.js`,
+const CARDS: {
+  kind: 'brain' | 'head';
+  label: string;
+  form?: number;
+  hideMeg?: boolean;
+  only?: number[];
+}[] = [
+  { kind: 'brain', label: 'Head', hideMeg: true },
+  { kind: 'head', label: 'Brain' },
+  { kind: 'brain', label: 'EEG', form: 1, only: [10, 11, 12] },
+  { kind: 'brain', label: 'MEG', form: 2, only: [20, 21] },
+  { kind: 'brain', label: 'iEEG', form: 3, only: [4, 30, 31, 32, 33, 34] },
+  { kind: 'brain', label: 'fMRI', form: 4, only: [60, 61] },
+  { kind: 'brain', label: 'fNIRS', form: 5, only: [50, 51, 52, 53, 54] },
 ];
 
-declare global {
-  interface Window {
-    HeroConstellation?: { mount: (el: HTMLElement) => void };
-    HERO_CONSTELLATION_PARTS?: string[];
-    HERO_CONSTELLATION?: unknown;
-    ASSETS?: Record<string, string>;
-  }
-}
-
-let scriptPromise: Promise<void> | null = null;
-function loadScripts(): Promise<void> {
-  if (typeof window === 'undefined') return Promise.resolve();
-  if (window.HeroConstellation) return Promise.resolve();
-  scriptPromise ??= (async () => {
-    // poster fallback path — asset() resolves through window.ASSETS
-    window.ASSETS = {
-      'assets/hero_constellation/poster.webp': `${DIR}/poster.webp`,
-      'assets/hero_constellation/devices.webp': `${DIR}/poster.webp`,
-    };
-    window.HERO_CONSTELLATION_PARTS = [];
-    for (const src of SCRIPTS) {
-      await new Promise<void>((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error(`failed to load ${src}`));
-        document.head.appendChild(s);
-      });
-    }
-  })();
-  return scriptPromise;
-}
-
 const HeroConstellation: FC<{ className?: string }> = ({ className }) => {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const el = hostRef.current;
-    if (!el) return;
     let dead = false;
-    let canvas: HTMLCanvasElement | null = null;
-
-    (async () => {
-      try {
-        await loadScripts();
-        if (dead || !window.HeroConstellation) return;
-        window.HeroConstellation.mount(el);
-        canvas = el.querySelector('canvas');
-      } catch {
-        // script load failure — leave the empty stage
-      }
-    })();
-
+    loadHero()
+      .then(() => !dead && setReady(true))
+      .catch(() => {});
     return () => {
       dead = true;
-      // mountHero has no destroy(); removing the canvas stops the draw loop's
-      // IntersectionObserver target, so RAF idles
-      canvas?.remove();
-      el.innerHTML = '';
     };
   }, []);
 
   return (
-    <div
-      ref={hostRef}
-      className={`hero-host ${className ?? 'absolute inset-0'}`}>
+    <div className={className ?? 'absolute inset-0'}>
+      {ready && (
+        <div className="meta-hero flex h-full min-h-0 flex-col">
+          <HeroView className="relative min-h-0 flex-1" />
+          <div className="meta-hero-cards">
+            {CARDS.map((c) => (
+              <LayerCard key={c.label} {...c} />
+            ))}
+          </div>
+        </div>
+      )}
+
       <div
         id="hero-title"
         className="card border-base-300 bg-base-100/85 absolute top-3 left-3 z-10 rounded-xl border px-3 py-2 shadow backdrop-blur">

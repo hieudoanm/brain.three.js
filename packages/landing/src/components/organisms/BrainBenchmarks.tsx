@@ -4,11 +4,9 @@ import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { PiChartBar } from 'react-icons/pi';
 
-// Meta's benchmark data (vendored data.js): DATA.board[device] =
-// [[model, score], ...] — held-out brain-activity prediction scores.
-
-const BASE = process.env.NODE_ENV === 'production' ? '/brain.three.js' : '';
-const DATA_URL = `${BASE}/vendor/hero/data.js`;
+// Meta's benchmark data (bundled src/lib/meta/blobs/bench.js):
+// DATA.board[device] = [[model, score], ...] — held-out brain-activity
+// prediction scores.
 
 const DEVS: { id: string; name: string; color: string }[] = [
   { id: 'eeg', name: 'EEG', color: '#1877F2' },
@@ -26,18 +24,13 @@ const BrainBenchmarks: FC<{ className?: string }> = ({ className }) => {
 
   useEffect(() => {
     let dead = false;
-    (async () => {
-      try {
-        const src = await (await fetch(DATA_URL)).text();
-        // data.js is `const DATA = {...};` — evaluate and pull it out
-        const data = new Function(`${src}\nreturn DATA;`)() as {
-          board: Board;
-        };
-        if (!dead) setBoard(data.board);
-      } catch (e) {
+    import('@/lib/meta/blobs/bench.js')
+      .then((m) => {
+        if (!dead) setBoard(m.DATA.board as unknown as Board);
+      })
+      .catch((e) => {
         if (!dead) setError(String(e));
-      }
-    })();
+      });
     return () => {
       dead = true;
     };

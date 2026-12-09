@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
       '*.css': {
         loaders: ['@tailwindcss/turbopack'],
       },
+      // GLSL shader files imported with `?raw` (src/components/meta/*/glsl.js)
+      '*': { condition: { query: '?raw' }, type: 'text' },
     },
   },
 
