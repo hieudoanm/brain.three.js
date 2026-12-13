@@ -98,16 +98,6 @@
 
 /* ---------- outline buttons: soften so they don't overpower ---------- */
 
-.btn-outline {
-  border-color: color-mix(in oklab, currentColor 30%, transparent);
-  color: color-mix(in oklab, currentColor 80%, transparent);
-}
-
-.btn-outline:hover {
-  border-color: color-mix(in oklab, currentColor 50%, transparent);
-  background-color: color-mix(in oklab, currentColor 8%, transparent);
-}
-
 /* ---------- universal brain (vendor/brain3d): fill its container ---------- */
 
 .brain3d-host > canvas {
@@ -179,4 +169,13 @@
 }
 .brain-viewer canvas {
   display: block;
+}
+
+.mockup-code {
+  --color-neutral: oklch(0.15 0 0);
+  --color-neutral-content: oklch(0.95 0 0);
+}
+
+.mockup-code .text-base-content\/50 {
+  color: color-mix(in oklch, var(--color-neutral-content) 50%, transparent);
 }
