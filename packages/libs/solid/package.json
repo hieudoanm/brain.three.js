@@ -57,7 +57,7 @@
     "solid-js": ">=1.9"
   },
   "devDependencies": {
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "solid-js": "1.9.16",
     "typescript": "6.0.3",
     "vite": "8.4.1",
