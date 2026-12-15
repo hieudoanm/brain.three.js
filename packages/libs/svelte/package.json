@@ -51,7 +51,7 @@
     "@yabplot/core": "workspace:*"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "5.61.1"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.3",
