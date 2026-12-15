@@ -1,0 +1,74 @@
+{
+  "name": "@yabplot/core",
+  "version": "0.0.1",
+  "description": "Publication-quality 3D brain visualizations \u2014 TypeScript port of teanijarv/yabplot, rendered with three.js",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  },
+  "keywords": [
+    "neuroimaging",
+    "brain",
+    "visualization",
+    "three.js",
+    "connectome",
+    "cortical-surface"
+  ],
+  "homepage": "https://github.com/hieudoanm/brain.three.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hieudoanm/brain.three.js.git",
+    "directory": "packages/lib"
+  },
+  "bugs": {
+    "url": "https://github.com/hieudoanm/brain.three.js/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/yabplot.js",
+  "module": "./dist/yabplot.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/yabplot.js"
+    },
+    "./assets/*": "./assets/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "DATA_LICENSES.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "convert": "cd ../../tools/convert && uv run python convert.py"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "@types/three": "0.187.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

@@ -18,9 +18,9 @@
 
 ## Forbidden
 
-- No UI framework or scene-graph helper libs inside `packages/lib`
+- No UI framework or scene-graph helper libs inside `packages/libs/core`
   (three.js only).
 - No server features or API routes in the landing — static export only.
-- No hand-edited files under `packages/lib/assets/` or `*/png/` —
+- No hand-edited files under `packages/libs/core/assets/` or `*/png/` —
   regenerate via `packages/tools` / `assets/svg-to-png.sh`.
 - No additional typefaces beyond Inter + the mono stack.

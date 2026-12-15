@@ -1,4 +1,4 @@
-# @brain/landing
+# @brain.three.js/landing
 
 Static landing site for
 [brain.three.js](https://hieudoanm.github.io/brain.three.js/) — showcases the

@@ -15,7 +15,7 @@ describe('sitemap', () => {
     // every docs page is listed too
     expect(urls.length).toBeGreaterThan(10);
     expect(urls).toContain(`${SITE_URL}docs/guides/quickstart/`);
-    expect(urls).toContain(`${SITE_URL}docs/plots/cortical/`);
+    expect(urls).toContain(`${SITE_URL}docs/plots/core/cortical/`);
   });
 
   it('assigns a weekly priority to the home route', () => {

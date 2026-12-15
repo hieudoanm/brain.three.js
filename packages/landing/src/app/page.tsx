@@ -44,7 +44,7 @@ const FEATURES = [
   {
     icon: PiCube,
     title: 'One WebGL context',
-    body: 'Multi-view figures share a single context via scissor viewports. The whole library is one three.js dependency, no UI framework.',
+    body: 'Multi-view figures share a single context via scissor viewports. The core is one three.js dependency — optional @yabplot/react, @yabplot/solid, @yabplot/vue and @yabplot/svelte bindings cover the major frameworks.',
   },
   {
     icon: PiGitBranch,
@@ -134,7 +134,7 @@ const HomePage: NextPage = () => (
 
     <CTA
       title="Explore the full API"
-      description="Six plot functions, three projection helpers, 30 atlases, and a Python converter for custom data — all documented in the module README."
+      description="Six plot functions, three projection helpers, 30 atlases, framework bindings for React, Solid, Vue and Svelte, and a Python converter for custom data — all on GitHub."
       primary={{
         label: 'GitHub repository',
         href: GITHUB,

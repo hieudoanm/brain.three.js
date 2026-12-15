@@ -44,7 +44,7 @@ import {
   projectVol2Surf,
   loadBmeshSurfaces,
   plotVertexwise,
-} from 'brain.three.js';
+} from '@yabplot/core';
 
 const proj = await projectVol2Surf(nii, {
   bmesh: 'midthickness', // default
@@ -87,7 +87,7 @@ await plotTracts(el, { atlas: 'xtract_tiny', data, cmap: 'viridis', assets });
 ## plotVoxelwise — volume → nested isosurfaces
 
 `plotVoxelwise` does the whole pipeline internally (parse → worker extraction →
-render). See [plotVoxelwise](/docs/plots/voxelwise/) for options like
+render). See [plotVoxelwise](/docs/plots/core/voxelwise/) for options like
 `threshold: 'NN%'`, `nLevels`, `blurSigma` and `smoothI`/`smoothF`.
 
 ## Performance notes

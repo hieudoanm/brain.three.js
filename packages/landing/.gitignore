@@ -21,5 +21,5 @@ playwright-report
 # generated notebook output
 mars/posts/**/data/
 
-# synced from packages/lib (scripts/sync-assets.mjs)
+# synced from packages/libs/core (scripts/sync-assets.mjs)
 public/assets/

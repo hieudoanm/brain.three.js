@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNifti } from 'brain.three.js';
+import { parseNifti } from '@yabplot/core';
 import { syntheticNifti } from '../synthetic-nifti';
 
 describe('syntheticNifti', () => {

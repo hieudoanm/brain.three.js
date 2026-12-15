@@ -1,12 +1,12 @@
 ## Package layout
 
-`brain.three.js` is a plain ESM library — no framework runtime, no CSS, no DOM
+`@yabplot/core` is a plain ESM library — no framework runtime, no CSS, no DOM
 assumptions beyond a container element. It works anywhere JavaScript runs in a
 browser.
 
 ```
-node_modules/brain.three.js/
-├── dist/yabplot.js          # bundled ESM entry (~108 kB, three.js external)
+node_modules/@yabplot/core/
+├── dist/yabplot-core.js          # bundled ESM entry (~108 kB, three.js external)
 ├── dist/assets/*.worker-*.js # Web Worker chunks (vol + voxel)
 └── assets/                  # atlas binaries + manifest.json (~56 MB)
 ```
@@ -19,7 +19,7 @@ Next.js, Astro. `three` is external, so make sure your app already depends on it
 
 ```ts
 // dynamic import keeps three.js out of the initial bundle
-const { plotCortical } = await import('brain.three.js');
+const { plotCortical } = await import('@yabplot/core');
 ```
 
 ## Web Workers
@@ -48,7 +48,7 @@ are never instantiated and you can skip copying them.
 
 ## Without a bundler
 
-Serve `dist/yabplot.js` and `assets/` from the same origin and import it
+Serve `dist/yabplot-core.js` and `assets/` from the same origin and import it
 directly:
 
 ```html

@@ -22,7 +22,7 @@ Product strategy · Requirements · Architecture · UI/UX · Delivery roadmap
 | 03  | [`03-user-stories.md`](03-user-stories.md)               | User goals and acceptance scenarios                      |
 | 04  | [`04-architecture.md`](04-architecture.md)               | Package boundaries, render pipeline, workers             |
 | 05  | [`05-data-model.md`](05-data-model.md)                   | Asset manifest, binary formats, plot/worker state        |
-| 06  | [`06-api-specification.md`](06-api-specification.md)     | `brain.three.js` public API contract                     |
+| 06  | [`06-api-specification.md`](06-api-specification.md)     | `@yabplot/*` API contract                                |
 | 07  | [`07-ui-ux-design.md`](07-ui-ux-design.md)               | Landing pages, gallery/docs UX, theming                  |
 | 08  | [`08-tech-stack.md`](08-tech-stack.md)                   | Allowed technologies and dependency policy               |
 | 09  | [`09-testing-strategy.md`](09-testing-strategy.md)       | Test layers, Python-parity fixtures, acceptance criteria |

@@ -5,14 +5,14 @@
 ```bash
 pnpm install
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
-pnpm --filter @brain/landing dev   # :3000 with basePath
+pnpm --filter @brain.three.js/landing dev   # :3000 with basePath
 ```
 
 Asset pipeline (Python, needs `uv`):
 
 ```bash
-pnpm --filter brain.three.js convert          # regenerate atlas bins
-node packages/lib/scripts/fetch-assets.mjs    # heavy tract atlases
+pnpm --filter @yabplot/core convert           # regenerate atlas bins
+node packages/libs/core/scripts/fetch-assets.mjs  # heavy tract atlases
 ```
 
 ## Debugging

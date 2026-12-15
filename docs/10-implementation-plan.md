@@ -2,7 +2,8 @@
 
 ## Delivered
 
-- `packages/lib` — full TypeScript port of yabplot: six plot functions,
+- `packages/libs/core` (`@yabplot/core`) — full TypeScript port of yabplot:
+  six plot functions,
   volume projection in workers, 30 bundled atlases, manifest-driven asset
   loading, `PlotHandle` contract, 35 parity tests.
 - `packages/landing` — rebuilt around the library: hero tractogram,
@@ -17,6 +18,9 @@
 
 - Heavy tract atlases (`assets-extra/`, ~1.3 GB) are gitignored — decide
   whether to publish them (release tarball / CDN) for consumers.
-- npm publishing story for `brain.three.js` (currently workspace-only).
+- `packages/libs/{react,solid,vue,svelte}` — framework bindings shipped
+  alongside core.
+- npm publishing story for `@yabplot/*` (currently workspace-only;
+  release tarballs on the `latest` tag).
 - Coverage expansion toward full Python parity — track remaining gaps in
   the port audit.

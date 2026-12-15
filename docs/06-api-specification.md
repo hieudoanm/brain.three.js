@@ -1,6 +1,8 @@
 # 06 — API Specification
 
-The public surface is `brain.three.js` (`packages/lib/src/index.ts`).
+The public surface is `@yabplot/core` (`packages/libs/core/src/index.ts`);
+React consumers use `@yabplot/react` (`useYabPlot`, `YabPlot`); Solid
+consumers use `@yabplot/solid` (`createYabPlot`, `YabPlot`).
 
 ## Plot functions
 

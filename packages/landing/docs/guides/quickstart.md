@@ -4,8 +4,9 @@ From zero to a rendered brain figure. You need a bundler (Vite, Next.js, webpack
 ## Install
 
 ```bash
-pnpm add brain.three.js
-# or: npm install brain.three.js
+pnpm add @yabplot/core
+# or: npm install @yabplot/core
+# Bindings: pnpm add @yabplot/react   (or @yabplot/solid)
 ```
 
 The package ships prebuilt ESM (`dist/yabplot.js`) plus its atlas assets
@@ -19,7 +20,7 @@ pnpm add three
 ## First plot
 
 ```ts
-import { plotCortical } from 'brain.three.js';
+import { plotCortical } from '@yabplot/core';
 
 const handle = await plotCortical(document.getElementById('brain')!, {
   atlas: 'schaefer100',
@@ -57,11 +58,12 @@ See [Assets & atlases](/docs/guides/assets/) for the full story, including the
 
 ## Next steps
 
-- Pick a plot type: [plotCortical](/docs/plots/cortical/),
-  [plotVertexwise](/docs/plots/vertexwise/),
-  [plotSubcortical](/docs/plots/subcortical/),
-  [plotConnectome](/docs/plots/connectome/), [plotTracts](/docs/plots/tracts/),
-  [plotVoxelwise](/docs/plots/voxelwise/).
+- Pick a plot type: [plotCortical](/docs/plots/core/cortical/),
+  [plotVertexwise](/docs/plots/core/vertexwise/),
+  [plotSubcortical](/docs/plots/core/subcortical/),
+  [plotConnectome](/docs/plots/core/connectome/),
+  [plotTracts](/docs/plots/core/tracts/),
+  [plotVoxelwise](/docs/plots/core/voxelwise/).
 - Tune the look: [shared options](/docs/reference/options/) — views, styles,
   contours, outlines, colormaps.
 - Working with NIfTI volumes: [Volumes & workers](/docs/guides/volumes/).

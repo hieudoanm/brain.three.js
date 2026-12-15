@@ -18,8 +18,8 @@
     "typecheck": "turbo run typecheck",
     "format": "turbo run format",
     "format:check": "turbo run format:check",
-    "landing:build": "pnpm --filter @brain/landing build",
-    "landing:dev": "pnpm --filter @brain/landing dev",
+    "landing:build": "pnpm --filter @brain.three.js/landing build",
+    "landing:dev": "pnpm --filter @brain.three.js/landing dev",
     "prepare": "husky || true"
   },
   "devDependencies": {

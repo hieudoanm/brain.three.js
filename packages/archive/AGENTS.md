@@ -3,8 +3,8 @@
 > **Archived.** This package is a frozen snapshot of the previous
 > `packages/landing` demo (BrainCanvas, FlyWire explorer, Meta three.js ports).
 > It is kept for reference and is **not deployed** by CI. The live landing site
-> now showcases `brain.three.js` (the yabplot.js port). Do not add features
-> here.
+> now showcases `@yabplot/core`/`@yabplot/react` (the yabplot port). Do not add
+> features here.
 
 Next.js 16 (App Router) static-export page + Tailwind CSS v4 + DaisyUI 5. Its
 `basePath`/`assetPrefix` of `/brain.three.js` is stale — if ever redeployed it

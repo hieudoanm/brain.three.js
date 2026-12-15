@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import Link from 'next/link';
 import { PiBrain, PiDownloadSimple } from 'react-icons/pi';
-import type { PlotHandle } from 'brain.three.js';
+import type { PlotHandle } from '@yabplot/core';
 import SectionHead from '@/components/molecules/SectionHead';
 import { BrainPlot } from '@/components/molecules/BrainPlot';
 import { GALLERY_PLOTS } from '@/lib/demo-plots';

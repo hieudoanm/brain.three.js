@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  landing-build:
-    name: Landing - Build
+  lib-quality:
+    name: Lib - Quality
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -39,16 +39,100 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck module
-        working-directory: packages/lib
-        run: pnpm run typecheck
+      - name: Typecheck lib
+        run: pnpm --filter @yabplot/core --filter @yabplot/react --filter @yabplot/solid --filter @yabplot/vue --filter @yabplot/svelte typecheck
 
-      - name: Test module
-        working-directory: packages/lib
+      - name: Test lib
+        working-directory: packages/libs/core
         run: pnpm run test
 
-      - name: Build module
-        run: pnpm --filter brain.three.js build
+      - name: Build lib
+        run: pnpm --filter @yabplot/core --filter @yabplot/react --filter @yabplot/solid --filter @yabplot/vue --filter @yabplot/svelte build
+
+  lib-build:
+    name: Lib - Build
+    needs: lib-quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create/update the release on master
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.29.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build lib
+        run: pnpm --filter @yabplot/core --filter @yabplot/react --filter @yabplot/solid --filter @yabplot/vue --filter @yabplot/svelte build
+
+      - name: Pack tarballs
+        run: |
+          pnpm --filter @yabplot/core --filter @yabplot/react --filter @yabplot/solid --filter @yabplot/vue --filter @yabplot/svelte pack
+
+      - name: Upload tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yabplot-tarballs
+          path: '*.tgz'
+          if-no-files-found: error
+
+      # wipe every previous asset, then publish fresh tarballs — the release
+      # always reflects exactly this build
+      - name: Clear previous release assets (master only)
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for id in $(gh api "repos/${{ github.repository }}/releases/tags/latest" --jq '.assets[].id' 2>/dev/null); do
+            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"
+          done
+
+      - name: Publish release assets (master only)
+        if: github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: yabplot lib latest
+          files: '*.tgz'
+          generate_release_notes: false
+
+  landing-build:
+    name: Landing - Build
+    needs: lib-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.29.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build lib
+        run: pnpm --filter @yabplot/core --filter @yabplot/react --filter @yabplot/solid --filter @yabplot/vue --filter @yabplot/svelte build
 
       - name: Typecheck landing
         working-directory: packages/landing

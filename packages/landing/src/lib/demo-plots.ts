@@ -9,13 +9,8 @@ import { syntheticNifti } from './synthetic-nifti';
  * volumes, atlas region lists, connectivity matrices) and return the full
  * options object; `options` is merged underneath for static entries.
  */
-export type PlotKind =
-  | 'cortical'
-  | 'vertexwise'
-  | 'subcortical'
-  | 'connectome'
-  | 'tracts'
-  | 'voxelwise';
+import type { YabPlotKind } from '@yabplot/react';
+export type PlotKind = YabPlotKind;
 
 export interface GalleryEntry {
   id: string;
@@ -56,7 +51,7 @@ const ALL_FOUR = ['left_lateral', 'superior', 'right_lateral', 'posterior'];
 // ---------------------------------------------------------------------------
 
 async function vertexwiseOptions() {
-  const mod = await import('brain.three.js');
+  const mod = await import('@yabplot/core');
   const a = assets();
   const [nii, surf] = await Promise.all([
     syntheticNifti(),
@@ -87,7 +82,7 @@ async function vertexwiseOptions() {
 }
 
 async function subcorticalOptions() {
-  const mod = await import('brain.three.js');
+  const mod = await import('@yabplot/core');
   const regions = await mod.getAtlasRegions('aseg', 'subcortical', assets());
   const data: Record<string, number> = {};
   regions.forEach((name, i) => {
@@ -107,7 +102,7 @@ async function subcorticalOptions() {
 }
 
 async function connectomeOptions() {
-  const mod = await import('brain.three.js');
+  const mod = await import('@yabplot/core');
   const regions = await mod.getAtlasRegions('aparc', 'cortical', assets());
   const n = regions.length;
   let seed = 42;
@@ -141,7 +136,7 @@ async function connectomeOptions() {
 }
 
 async function tractsOptions() {
-  const mod = await import('brain.three.js');
+  const mod = await import('@yabplot/core');
   const names = await mod.getAtlasRegions('xtract_tiny', 'tracts', assets());
   const data: Record<string, number> = {};
   names.forEach((name, i) => {

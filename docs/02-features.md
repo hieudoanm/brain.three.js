@@ -1,6 +1,6 @@
 # 02 — Features
 
-## Library (`packages/lib`)
+## Library (`packages/libs/core` + framework bindings)
 
 - **Six plot functions** — `plotCortical`, `plotVertexwise`,
   `plotSubcortical`, `plotConnectome`, `plotTracts`, `plotVoxelwise`;

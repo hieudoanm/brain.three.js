@@ -29,16 +29,17 @@ pnpm run test     # vitest
   `CTA`, `Footer`, `SectionHead`, `Terminal`, `ThemeToggle`). These files are
   **byte-identical across all `hieudoanm/*/packages/landing` repos** (only the
   theme names in `ThemeToggle` differ per repo) — do not fork them; pass content
-  via props instead. `BrainPlot` is repo-specific (wraps `brain.three.js`).
+  via props instead. `BrainPlot` is repo-specific (wraps
+  `@yabplot/react`/`@yabplot/core`).
 - `src/lib/demo-plots.ts` — gallery entries (`GALLERY_PLOTS`): `kind` selects
   the plot function, `options` are static, `prepare` async-builds data-heavy
   options (synthetic NIfTI via `synthetic-nifti.ts`, atlas lookups).
 - `src/components/molecules/BrainPlot.tsx` — generic plot host: `kind` → dynamic
-  `import('brain.three.js')`, lazy-mounts via IntersectionObserver (WebGL
-  context cap), merged `assets.baseUrl`, error state.
+  `import('@yabplot/core')`, lazy-mounts via IntersectionObserver (WebGL context
+  cap), merged `assets.baseUrl`, error state.
 - `src/lib/site.ts` — `moduleAssetBase()` (`<basePath>/assets/`).
-- `scripts/sync-assets.mjs` — copies `packages/lib/assets` + worker chunks into
-  `public/assets/` (runs on `predev`/`prebuild`; gitignored).
+- `scripts/sync-assets.mjs` — copies `packages/libs/core/assets` + worker chunks
+  into `public/assets/` (runs on `predev`/`prebuild`; gitignored).
 - `src/app/globals.css` — Tailwind v4 imports + the custom DaisyUI `brainthree`
   light/dark themes.
 - `public/` — `favicon.*`, `logo.svg`, `og.*`, `robots.txt`, `llms.txt`,

@@ -1,37 +1,76 @@
 # brain.three.js
 
-Interactive 3D brain visualizations built with Three.js.
+[![CI](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml/badge.svg?branch=master)](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml?branch=master) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The centerpiece is **`brain.three.js`** — a TypeScript port of
-[teanijarv/yabplot](https://github.com/teanijarv/yabplot) that renders
-publication-quality brain figures in the browser: cortical parcellations,
-vertex-wise maps, subcortical structures, connectome diagrams, tractograms,
-and voxelwise volumes — with orthographic multi-view layouts, colormaps,
-contours, outlines, and nine render styles.
+![brain.three.js — TypeScript port of yabplot](assets/branding/png/og.png)
 
-**Live demo:** <https://hieudoanm.github.io/brain.three.js/>
+Interactive 3D brain visualizations for the web — a TypeScript port of
+[teanijarv/yabplot](https://github.com/teanijarv/yabplot) built on three.js.
 
-## Packages
+**Live demo:** <https://hieudoanm.github.io/brain.three.js/> ·
+**Gallery:** <https://hieudoanm.github.io/brain.three.js/gallery/>
 
-| Path                | Package          | Purpose                                                                                                                                |
-| ------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/lib/`     | `brain.three.js` | Core visualization library — the yabplot.js port (three.js, Web Workers for volumes).                                                  |
-| `packages/landing/` | `@brain/landing` | Next.js 16 static-export site showcasing the module (`/gallery`, `/docs`). Deployed to GitHub Pages.                                   |
-| `packages/archive/` | `@brain/archive` | Frozen snapshot of the previous landing demo (BrainCanvas particle brain, FlyWire neuron explorer, Meta three.js ports). Not deployed. |
-| `packages/tools/`   | —                | Asset pipeline for the lib (Python: `convert/` regenerates atlas bins, `reference/` generates test fixtures).                          |
-| `packages/data/`    | —                | FlyWire connectome pipeline for the archive demo (Python: fetch + process).                                                            |
+Topics: `neuroimaging`, `brain`, `visualization`, `threejs`, `webgl`, `typescript`
 
-## Quick start
+## Table of Contents
 
-```bash
-pnpm install
-pnpm --filter @brain/landing dev     # site on :3000
+- [Features](#features)
+- [Gallery](#gallery)
+- [Get Started](#get-started)
+- [Packages](#packages)
+- [Commands](#commands)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Features
+
+- **Six plot functions** — `plotCortical`, `plotVertexwise`, `plotSubcortical`,
+  `plotConnectome`, `plotTracts`, `plotVoxelwise` — matching the Python
+  yabplot API, with orthographic multi-view layouts and per-view cameras.
+- **30 bundled atlases** — cortical parcellations, subcortical structures,
+  connectivity matrices and tractography, shipped as compact binary assets.
+- **Publication styling** — nine render styles (sculpted, matte, sketch,
+  glossy…), colormaps, contours, region outlines, colorbars and `toPNG()`
+  export at exact pixel sizes.
+- **Web Worker pipeline** — NIfTI parsing, volume sampling, surface
+  projection, marching cubes and voxelwise extraction run off the main thread.
+- **Framework bindings** — `@yabplot/react`, `@yabplot/solid`,
+  `@yabplot/vue` and `@yabplot/svelte`, each with a hook/composable plus an
+  unstyled `YabPlot` component (lazy-mount, skeleton and error-state
+  handling built in).
+- **Live showcase** — the landing site renders every plot function in the
+  browser, with per-plot PNG download.
+
+## Gallery
+
+Live WebGL renders from the [gallery](https://hieudoanm.github.io/brain.three.js/gallery/) — sources in [`assets/plots/`](assets/plots/):
+
+|                   Cortical atlas                   |                    Sculpted                     |                    Matte + blur                     |
+| :------------------------------------------------: | :---------------------------------------------: | :-------------------------------------------------: |
+| ![cortical atlas](assets/plots/cortical-atlas.png) | ![sculpted](assets/plots/cortical-sculpted.png) | ![matte blur](assets/plots/cortical-matte-blur.png) |
+
+|                    Contours                     |                Vertex-wise                 |                 Subcortical                  |
+| :---------------------------------------------: | :----------------------------------------: | :------------------------------------------: |
+| ![contours](assets/plots/cortical-contours.png) | ![vertexwise](assets/plots/vertexwise.png) | ![subcortical](assets/plots/subcortical.png) |
+
+|                 Connectome                 |               Tracts               |                Voxelwise                 |
+| :----------------------------------------: | :--------------------------------: | :--------------------------------------: |
+| ![connectome](assets/plots/connectome.png) | ![tracts](assets/plots/tracts.png) | ![voxelwise](assets/plots/voxelwise.png) |
+
+## Get Started
+
+Install the release tarball (see [RELEASE.md](RELEASE.md) for the permanent URL):
+
+```json
+{
+  "dependencies": {
+    "@yabplot/core": "https://github.com/hieudoanm/brain.three.js/releases/download/latest/yabplot-core-0.0.1.tgz"
+  }
+}
 ```
 
-Using the library:
-
 ```ts
-import { plotCortical } from 'brain.three.js';
+import { plotCortical } from '@yabplot/core';
 
 const handle = await plotCortical(document.getElementById('brain')!, {
   atlas: 'schaefer100',
@@ -42,27 +81,44 @@ const png = await handle.toPNG(); // PNG data URL incl. colorbar
 handle.dispose();
 ```
 
-See `packages/lib/README.md` for the full API (`plotVertexwise`,
-`plotSubcortical`, `plotTracts`, `plotConnectome`, `plotVoxelwise`,
-`projectVol2Surf`, `projectVol2Tract*`, `getAtlasRegions`, …) and
-`packages/lib/AUDIT.md` for the Python→TypeScript feature mapping.
+React, Solid, Vue and Svelte consumers add the matching `@yabplot/*`
+bindings package and mount `<YabPlot kind="cortical" options={…} />` —
+see each package's README.
 
-## Repository layout
+Atlas binaries must be served over HTTP and passed via `assets.baseUrl`
+(the landing site does this automatically). See
+`packages/libs/core/README.md` for the full API and
+`packages/libs/core/DATA_LICENSES.md` for atlas provenance.
 
-- `assets/` — branding SVG sources + raster generation scripts.
-- `docs/` — product spec.
-- `.github/workflows/ci.yaml` — CI: typecheck/lint/test/build + GitHub Pages deploy.
+## Packages
 
-## Development
+| Path                    | Package                   | Purpose                                                                                            |
+| ----------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `packages/libs/core/`   | `@yabplot/core`           | Core visualization library — the yabplot.js port (three.js, Web Workers for volumes).              |
+| `packages/libs/react/`  | `@yabplot/react`          | React bindings — `useYabPlot` hook + `YabPlot` component over `@yabplot/core`.                     |
+| `packages/libs/solid/`  | `@yabplot/solid`          | Solid bindings — `createYabPlot` + `YabPlot` component over `@yabplot/core`.                       |
+| `packages/libs/vue/`    | `@yabplot/vue`            | Vue bindings — `useYabPlot` composable + `YabPlot` component over `@yabplot/core`.                 |
+| `packages/libs/svelte/` | `@yabplot/svelte`         | Svelte bindings — `createYabPlot` (stores) + `YabPlot` component over `@yabplot/core`.             |
+| `packages/landing/`     | `@brain.three.js/landing` | Next.js 16 static-export site showcasing the libraries (`/gallery`, `/docs`). GitHub Pages deploy. |
+
+## Commands
 
 ```bash
+pnpm install
+pnpm --filter @brain.three.js/landing dev   # site on :3000
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
+## Contributing
+
 Conventions: pnpm workspace + Turborepo, Conventional Commits (Husky +
-commitlint), Node `26.15.0`, pnpm `12.29.0`.
+commitlint), strict TypeScript, Node `26.15.0`, pnpm `12.29.0`.
+
+`packages/libs/core/assets/` is generated — do not hand-edit; the converter
+lives in `packages/tools/convert/`. React/Solid bindings stay headless:
+styling belongs to the consumer.
 
 ## License
 
 MIT — see [LICENSE](LICENSE). Atlas/mesh provenance and upstream licenses are
-documented in `packages/lib/DATA_LICENSES.md`.
+documented in `packages/libs/core/DATA_LICENSES.md`.

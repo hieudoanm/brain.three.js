@@ -1,0 +1,66 @@
+{
+  "name": "@yabplot/solid",
+  "version": "0.0.1",
+  "description": "Solid bindings for @yabplot/core \u2014 primitives and components for 3D brain visualizations",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  },
+  "keywords": [
+    "neuroimaging",
+    "brain",
+    "visualization",
+    "solid",
+    "three.js"
+  ],
+  "homepage": "https://github.com/hieudoanm/brain.three.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hieudoanm/brain.three.js.git",
+    "directory": "packages/libs/solid"
+  },
+  "bugs": {
+    "url": "https://github.com/hieudoanm/brain.three.js/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/yabplot-solid.js",
+  "module": "./dist/yabplot-solid.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/yabplot-solid.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@yabplot/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "solid-js": ">=1.9"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2",
+    "solid-js": "1.9.16",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vite-plugin-solid": "2.11.17"
+  }
+}

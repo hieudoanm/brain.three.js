@@ -1,4 +1,4 @@
-brain.three.js renders publication-quality 3D brain figures in the browser — a
+`@yabplot/core` renders publication-quality 3D brain figures in the browser — a
 TypeScript port of [teanijarv/yabplot](https://github.com/teanijarv/yabplot)
 built on three.js. Six plot functions cover cortical parcellations, vertex-wise
 stat maps, subcortical structures, connectomes, tractograms and voxelwise
@@ -26,3 +26,6 @@ live examples in the [gallery](/gallery/).
   outlines.
 - **Zero runtime deps beyond three.js** — no scene-graph helpers, no UI
   framework; works in any bundler or plain `<script type="module">`.
+- **Framework bindings** — `@yabplot/react` (`useYabPlot` + `YabPlot`) and
+  `@yabplot/solid` (`createYabPlot` + `YabPlot`), with per-function examples
+  under _Plot functions → React/Solid_.

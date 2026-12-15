@@ -3,7 +3,7 @@
 → affine → smoothing) runs in a Web Worker.
 
 ```ts
-import { plotVoxelwise } from 'brain.three.js';
+import { plotVoxelwise } from '@yabplot/core';
 
 const handle = await plotVoxelwise(container, {
   nii, // NiftiSource: URL | ArrayBuffer | Uint8Array | Blob

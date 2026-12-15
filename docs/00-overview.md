@@ -13,10 +13,18 @@ Product vision and scope for `brain.three.js`.
   Python original remains the reference implementation for publication
   figures.
 - **Surfaces:**
-  - `packages/lib` (`brain.three.js`) — the library: six plot functions,
+  - `packages/libs/core` (`@yabplot/core`) — the library: six plot functions,
     three volume-projection helpers, 30 bundled atlases, Web Workers for
     NIfTI/marching-cubes work.
-  - `packages/landing` (`@brain/landing`) — Next.js 16 static-export site
+  - `packages/libs/react` (`@yabplot/react`) — React bindings
+    (`useYabPlot` hook + `YabPlot` component) over the core.
+  - `packages/libs/solid` (`@yabplot/solid`) — Solid bindings
+    (`createYabPlot` + `YabPlot` component) over the core.
+  - `packages/libs/vue` (`@yabplot/vue`) — Vue bindings (`useYabPlot`
+    composable + `YabPlot` component) over the core.
+  - `packages/libs/svelte` (`@yabplot/svelte`) — Svelte bindings
+    (`createYabPlot` + `YabPlot` component) over the core.
+  - `packages/landing` (`@brain.three.js/landing`) — Next.js 16 static-export site
     (`/gallery` live examples, `/docs` documentation), deployed to GitHub
     Pages.
   - `packages/archive` (`@brain/archive`) — frozen snapshot of the previous

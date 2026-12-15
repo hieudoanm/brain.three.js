@@ -67,34 +67,54 @@ const SECTIONS: { href: string; title: string; blurb: string }[] = [
       'NIfTI input, Web Worker sampling/projection and voxelwise extraction.',
   },
   {
-    href: '/docs/plots/cortical/',
+    href: '/docs/plots/core/cortical/',
     title: 'plotCortical',
     blurb: 'Surface parcellations and vertex data on cortical meshes.',
   },
   {
-    href: '/docs/plots/vertexwise/',
+    href: '/docs/plots/core/vertexwise/',
     title: 'plotVertexwise',
     blurb: 'Per-vertex scalar meshes — stats maps on the cortex.',
   },
   {
-    href: '/docs/plots/subcortical/',
+    href: '/docs/plots/core/subcortical/',
     title: 'plotSubcortical',
     blurb: 'Deep-gray structures from aseg, musus, brainnetome and more.',
   },
   {
-    href: '/docs/plots/connectome/',
+    href: '/docs/plots/core/connectome/',
     title: 'plotConnectome',
     blurb: 'Region centroids joined by weighted connectivity edges.',
   },
   {
-    href: '/docs/plots/tracts/',
+    href: '/docs/plots/core/tracts/',
     title: 'plotTracts',
     blurb: 'Streamline tractograms as wide lines with per-tract data.',
   },
   {
-    href: '/docs/plots/voxelwise/',
+    href: '/docs/plots/core/voxelwise/',
     title: 'plotVoxelwise',
     blurb: 'Nested isosurfaces extracted from NIfTI volumes.',
+  },
+  {
+    href: '/docs/plots/react/cortical/',
+    title: 'React bindings',
+    blurb: '@yabplot/react — YabPlot component and useYabPlot hook.',
+  },
+  {
+    href: '/docs/plots/solid/cortical/',
+    title: 'Solid bindings',
+    blurb: '@yabplot/solid — YabPlot component and createYabPlot.',
+  },
+  {
+    href: '/docs/plots/vue/cortical/',
+    title: 'Vue bindings',
+    blurb: '@yabplot/vue — YabPlot component and useYabPlot composable.',
+  },
+  {
+    href: '/docs/plots/svelte/cortical/',
+    title: 'Svelte bindings',
+    blurb: '@yabplot/svelte — YabPlot component and createYabPlot.',
   },
   {
     href: '/docs/reference/options/',

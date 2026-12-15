@@ -5,7 +5,7 @@ import { moduleAssetBase } from '@/lib/site';
 
 /** per-tract scalar values — deterministic stand-in for tract measurements */
 async function prepare() {
-  const mod = await import('brain.three.js');
+  const mod = await import('@yabplot/core');
   const a = { baseUrl: moduleAssetBase() };
   const names = await mod.getAtlasRegions('xtract_tiny', 'tracts', a);
   const data: Record<string, number> = {};

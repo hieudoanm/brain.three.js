@@ -14,3 +14,4 @@ packages/data/raw/
 packages/data/processed/
 packages/data/__pycache__/
 __pycache__/
+*.tgz

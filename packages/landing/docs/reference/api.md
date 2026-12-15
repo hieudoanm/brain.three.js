@@ -1,5 +1,5 @@
-Complete export surface of `brain.three.js`. Signatures are abbreviated — see
-each [plot page](/docs/plots/cortical/) for full option tables.
+Complete export surface of `@yabplot/core`. Signatures are abbreviated — see
+each [plot page](/docs/plots/core/cortical/) for full option tables.
 
 ## Plot functions
 
