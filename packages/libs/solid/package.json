@@ -26,9 +26,6 @@
   "bugs": {
     "url": "https://github.com/hieudoanm/brain.three.js/issues"
   },
-  "engines": {
-    "node": ">=20"
-  },
   "sideEffects": false,
   "main": "./dist/yabplot-solid.js",
   "module": "./dist/yabplot-solid.js",
