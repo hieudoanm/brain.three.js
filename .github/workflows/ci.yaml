@@ -39,6 +39,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # bindings resolve @yabplot/core types from its dist/ output
+      - name: Build core
+        run: pnpm --filter @yabplot/core build
+
       - name: Typecheck lib
         run: pnpm --filter @yabplot/core --filter @yabplot/react --filter @yabplot/solid --filter @yabplot/vue --filter @yabplot/svelte typecheck
 
