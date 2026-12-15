@@ -86,7 +86,7 @@ jobs:
           pnpm --filter @yabplot/core --filter @yabplot/react --filter @yabplot/solid --filter @yabplot/vue --filter @yabplot/svelte pack
 
       - name: Upload tarball artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: yabplot-tarballs
           path: '*.tgz'
@@ -105,7 +105,7 @@ jobs:
 
       - name: Publish release assets (master only)
         if: github.ref == 'refs/heads/master'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v2.6.2
         with:
           tag_name: latest
           name: yabplot lib latest

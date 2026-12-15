@@ -27,7 +27,7 @@
     "url": "https://github.com/hieudoanm/brain.three.js/issues"
   },
   "engines": {
-    "node": ">=20"
+    "node": "v26.15.0"
   },
   "sideEffects": false,
   "main": "./dist/yabplot-svelte.js",
@@ -54,7 +54,7 @@
     "@yabplot/core": "workspace:*"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "5.61.1"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.3",

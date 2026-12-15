@@ -27,7 +27,7 @@
     "url": "https://github.com/hieudoanm/brain.three.js/issues"
   },
   "engines": {
-    "node": ">=20"
+    "node": "v26.15.0"
   },
   "sideEffects": false,
   "main": "./dist/yabplot-react.js",
@@ -54,8 +54,8 @@
     "@yabplot/core": "workspace:*"
   },
   "peerDependencies": {
-    "react": ">=18",
-    "react-dom": ">=18"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/react": "19.3.4",

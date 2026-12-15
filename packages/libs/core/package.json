@@ -28,7 +28,7 @@
     "url": "https://github.com/hieudoanm/brain.three.js/issues"
   },
   "engines": {
-    "node": ">=20"
+    "node": "v26.15.0"
   },
   "sideEffects": false,
   "main": "./dist/yabplot.js",
