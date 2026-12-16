@@ -2,7 +2,7 @@
 name = "yabplot-convert"
 version = "0.0.1"
 description = "Offline converter: yabplot data -> web assets for brain.three.js"
-requires-python = "==3.13.18"
+requires-python = "==3.15.3"
 dependencies = [
     "yabplot",
     "matplotlib",
