@@ -43,7 +43,7 @@
   },
   "description": "brain.three.js — static site for interactive 3D brain visualizations built with Three.js",
   "engines": {
-    "node": "26.15.0"
+    "node": "26.15.1"
   },
   "author": {
     "name": "hieudoanm",
