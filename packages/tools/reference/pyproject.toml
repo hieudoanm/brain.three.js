@@ -1,7 +1,7 @@
 [project]
 name = "yabplot-reference"
 version = "0.0.1"
-requires-python = "==3.13.18"
+requires-python = "==3.15.3"
 dependencies = ["yabplot", "numpy", "scipy", "nibabel", "pyvista", "matplotlib", "pandas"]
 
 [tool.uv.sources]
