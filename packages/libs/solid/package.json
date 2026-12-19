@@ -4,7 +4,7 @@
   "description": "Solid bindings for @brain.three.js/core \u2014 primitives and components for 3D brain visualizations",
   "license": "MIT",
   "type": "module",
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "author": {
     "name": "hieudoanm",
     "email": "hieu.doan.professional@gmail.com",
