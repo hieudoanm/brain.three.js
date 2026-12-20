@@ -1,4 +1,7 @@
-name: CI
+name: CI / Node
+
+permissions:
+  contents: read
 
 'on':
   push:
@@ -9,11 +12,8 @@ name: CI
       - master
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-node-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -52,7 +52,6 @@ jobs:
 
       - name: Build lib
         run: pnpm --filter @brain.three.js/core --filter @brain.three.js/react --filter @brain.three.js/solid --filter @brain.three.js/vue --filter @brain.three.js/svelte build
-
   lib-build:
     name: Lib - Build
     needs: lib-quality
