@@ -51,11 +51,11 @@
     "@brain.three.js/core": "workspace:*"
   },
   "peerDependencies": {
-    "solid-js": ">=1.9"
+    "solid-js": "^1.9.0"
   },
   "devDependencies": {
     "prettier": "3.10.3",
-    "solid-js": "2.0.5",
+    "solid-js": "1.9.21",
     "typescript": "6.0.3",
     "vite": "8.4.4",
     "vite-plugin-solid": "2.11.17"
