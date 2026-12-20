@@ -34,7 +34,6 @@ concurrency:
 jobs:
   landing-build:
     name: Landing - Build
-    needs: lib-build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
