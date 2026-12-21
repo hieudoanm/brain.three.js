@@ -61,7 +61,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "@vitest/coverage-v8": "5.1.2",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
