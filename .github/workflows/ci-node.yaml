@@ -106,7 +106,7 @@ jobs:
 
       - name: Publish release assets (master only)
         if: github.ref == 'refs/heads/master'
-        uses: softprops/action-gh-release@v3.1.0
+        uses: softprops/action-gh-release@v3.1.1
         with:
           tag_name: latest
           name: yabplot lib latest
