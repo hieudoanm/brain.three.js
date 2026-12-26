@@ -28,7 +28,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-landing-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group:
+    ci-landing-${{ github.workflow }}-${{ github.event.pull_request.number ||
+    github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -55,7 +57,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build lib
-        run: pnpm --filter @brain.three.js/core --filter @brain.three.js/react --filter @brain.three.js/solid --filter @brain.three.js/vue --filter @brain.three.js/svelte build
+        run:
+          pnpm --filter @brain.three.js/core --filter @brain.three.js/react
+          --filter @brain.three.js/solid --filter @brain.three.js/vue --filter
+          @brain.three.js/svelte build
 
       - name: Typecheck landing
         working-directory: packages/landing
@@ -67,7 +72,7 @@ jobs:
 
       - name: Test landing
         working-directory: packages/landing
-        run: pnpm run test
+        run: pnpm run test:coverage
 
       - name: Build landing (Next.js static export)
         working-directory: packages/landing
