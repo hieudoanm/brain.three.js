@@ -25,7 +25,8 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector, noise
+import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ATLAS_ID = "brainthree20"
@@ -195,13 +196,13 @@ def base_surface(unit: Vector, side: str) -> Vector:
     ux, uy, uz = (-u.x if side == "R" else u.x), u.y, u.z
 
     # Domed lateral face, flat medial wall (the longitudinal fissure).
-    x = -25.0 - 43.0 * (-ux) if ux < 0.0 else -25.0 + 23.0 * ux ** 0.35
+    x = -25.0 - 43.0 * (-ux) if ux < 0.0 else -25.0 + 24.0 * ux ** 0.22
     y = -4.0 + (80.0 if uy >= 0.0 else 88.0) * uy
     z = 4.0 + (62.0 if uz >= 0.0 else 40.0) * uz
 
     # Narrower frontal and occipital poles, measured from the medial wall.
     width = 1.0 - 0.16 * smoothstep(20.0, 76.0, y) - 0.20 * smoothstep(-35.0, -92.0, y)
-    x = -2.0 + (x + 2.0) * width
+    x = -1.0 + (x + 1.0) * width
 
     low = smoothstep(0.05, 0.75, -uz)
     out = smoothstep(0.05, 0.65, -ux)
@@ -215,43 +216,33 @@ def base_surface(unit: Vector, side: str) -> Vector:
     return Vector((x, y, z))
 
 
-def fold_field(p: Vector) -> float:
-    """Domain-warped Perlin noise; its zero crossings become sulci."""
-    def sample(q: Vector) -> float:
-        return noise.noise(q, noise_basis="PERLIN_ORIGINAL")
-
-    q = p / 24.0
-    warp = Vector((
-        sample(q + Vector((11.3, 2.1, 7.7))),
-        sample(q + Vector((3.9, 17.2, 1.4))),
-        sample(q + Vector((8.6, 5.5, 13.8))),
-    ))
-    # Compressing y less than x/z elongates folds, so they do not look spotty.
-    r = Vector((p.x / 15.0, p.y / 18.0, p.z / 14.0)) + warp * 0.55
-    return sample(r)
+# Major sulci as polylines in the lateral (y, z) plane: points, depth, width (mm).
+MAJOR_SULCI = [
+    ([(34, -20), (12, -11), (-12, -2), (-32, 13)], 13.0, 3.0),  # Sylvian
+    ([(17, 4), (8, 20), (7, 32), (-5, 45), (-12, 68)], 8.0, 1.8),  # central
+    ([(31, 6), (21, 27), (19, 41), (5, 62)], 6.0, 1.6),  # precentral
+    ([(1, 6), (-10, 28), (-13, 40), (-28, 62)], 6.0, 1.6),  # postcentral
+    ([(34, -32), (8, -23), (-16, -15), (-40, 4)], 7.0, 1.8),  # superior temporal
+    ([(68, 25), (48, 36), (22, 45)], 5.0, 1.6),  # superior frontal
+    ([(66, 7), (46, 13), (27, 18)], 5.0, 1.6),  # inferior frontal
+    ([(-16, 39), (-37, 37), (-60, 26)], 6.0, 1.6),  # intraparietal
+]
 
 
-def sulcus_depth(p: Vector) -> float:
-    """Millimetres to carve at a point on the smooth surface."""
-    value = fold_field(p)
-    step = 0.5
-    gradient = Vector((
-        fold_field(p + Vector((step, 0, 0))) - value,
-        fold_field(p + Vector((0, step, 0))) - value,
-        fold_field(p + Vector((0, 0, step))) - value,
-    )) / step
-    # Dividing by the gradient gives sulci of roughly constant width.
-    distance = abs(value) / max(gradient.length, 0.025)
-    groove = math.exp(-(distance / 1.7) ** 2)
-    shoulder = math.exp(-distance / 3.5)  # rounds the neighbouring gyri
-    return 4.6 * groove + 1.8 * shoulder
+def major_sulci(base: Vector) -> tuple[float, float]:
+    """Return (depth in mm, guide weight) for the named sulci at a point."""
+    lateral = smoothstep(10.0, 34.0, -base.x)
+    y = base.y + 2.5 * math.sin(base.z * 0.17)
+    z = base.z + 2.0 * math.sin(base.y * 0.15)
+    depth = guide = 0.0
+    for points, deep, width in MAJOR_SULCI:
+        d = segment_distance(y, z, points)
+        depth = max(depth, lateral * deep * math.exp(-(d / width) ** 2))
+        guide = max(guide, lateral * math.exp(-(d / 2.5) ** 2))
+    return depth, guide
 
 
-def deform_unit_vertex(unit: Vector, side: str) -> Vector:
-    """Map one unit-sphere vertex to a folded cortical hemisphere (metres)."""
-    base = base_surface(unit, side)
-
-    # Surface normal of the smooth shape, so folds are carved perpendicularly.
+def surface_normal(unit: Vector, side: str) -> Vector:
     u = unit.normalized()
     t1 = u.orthogonal().normalized()
     t2 = u.cross(t1)
@@ -259,28 +250,83 @@ def deform_unit_vertex(unit: Vector, side: str) -> Vector:
     normal = (base_surface(u + t1 * e, side) - base_surface(u - t1 * e, side)).cross(
         base_surface(u + t2 * e, side) - base_surface(u - t2 * e, side)
     ).normalized()
-    if normal.dot(base - Vector((-25.0, -4.0, 4.0))) < 0.0:
+    if normal.dot(base_surface(u, side) - Vector((-25.0, -4.0, 4.0))) < 0.0:
         normal.negate()
+    return normal
 
-    y, z = base.y, base.z
-    lateral = smoothstep(18.0, 42.0, -base.x)
-    offset = Vector((0.0, 0.0, 0.0)) if side == "L" else Vector((1.7, 2.3, 0.9))
 
-    sylvian_d = segment_distance(y, z, [(34, -20), (12, -11), (-12, -2), (-30, 12)])
-    sylvian = lateral * math.exp(-(sylvian_d / 3.8) ** 2)
-    central_y = y + 3.5 * math.sin(z * 0.16)
-    central_d = segment_distance(central_y, z, [(17, 4), (6, 30), (-8, 50), (-14, 68)])
-    central = smoothstep(8.0, 24.0, -base.x) * math.exp(-(central_d / 2.2) ** 2)
+def gyral_pattern(count: int, faces, guide, seed: int):
+    """Grow an evenly spaced labyrinth on the mesh (positive = gyrus).
 
-    # Shallower folding on the medial wall keeps it clear of the midline.
-    medial = smoothstep(-12.0, -3.0, base.x)
-    depth = sulcus_depth(base + offset) * (1.0 - 0.7 * medial)
-    depth = max(depth, 13.0 * sylvian, 7.5 * central)
+    Repeated difference-of-smoothings on seeded noise selects one wavelength.
+    Holding the named sulci negative makes neighbouring folds run beside them.
+    """
+    f = np.array(faces)
+    edges = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    src, dst = edges[:, 0], edges[:, 1]
+    degree = np.bincount(src, minlength=count)
 
-    position = base - normal * depth
-    if side == "R":
-        position.x = -position.x
-    return position * 0.001
+    def smooth(values, passes):
+        for _ in range(passes):
+            mean = np.bincount(src, weights=values[dst], minlength=count) / degree
+            values = 0.5 * values + 0.5 * mean
+        return values
+
+    guide = np.array(guide)
+    h = np.random.RandomState(seed).uniform(-1.0, 1.0, count)
+    for _ in range(22):
+        near = smooth(h, 10)
+        band = near - smooth(near, 30)
+        h = np.tanh(1.6 * band / band.std())
+        h = h * (1.0 - guide) - guide
+    return smooth(h, 9)
+
+
+def deform_hemisphere(units, faces, side: str) -> list[Vector]:
+    """Map unit-sphere vertices to a folded cortical hemisphere (metres)."""
+    bases = [base_surface(u, side) for u in units]
+    named = [major_sulci(base) for base in bases]
+    pattern = gyral_pattern(
+        len(units), faces, [guide for _, guide in named], seed=20 if side == "L" else 21
+    )
+
+    positions = []
+    for unit, base, (named_depth, _), h in zip(units, bases, named, pattern):
+        # Deep narrow sulci, broad rounded gyral crowns.
+        fold = smoothstep(0.55, -0.85, float(h))
+        medial = smoothstep(-12.0, -3.0, base.x)
+        depth = max(6.0 * fold ** 1.6, named_depth) * (1.0 - 0.75 * medial)
+        position = base - surface_normal(unit, side) * depth
+        if side == "R":
+            position.x = -position.x
+        positions.append(position * 0.001)
+    return positions
+
+
+def snap_to_borders(units, faces):
+    """Slide vertices onto region borders so that borders are not stair-stepped."""
+
+    def label(u: Vector) -> int:
+        return classify_region(base_surface(u, "L") * 0.001)
+
+    labels = [label(u) for u in units]
+    snapped = [u.copy() for u in units]
+    moved = set()
+    edges = sorted({tuple(sorted((f[i], f[i - 1]))) for f in faces for i in range(3)})
+    for a, b in edges:
+        if labels[a] == labels[b] or a in moved or b in moved:
+            continue
+        lo, hi = 0.0, 1.0
+        for _ in range(8):
+            mid = (lo + hi) / 2.0
+            if label(units[a].lerp(units[b], mid).normalized()) == labels[a]:
+                lo = mid
+            else:
+                hi = mid
+        v, t = (a, lo) if lo < 0.5 else (b, hi)
+        snapped[v] = units[a].lerp(units[b], t).normalized()
+        moved.add(v)
+    return snapped, labels
 
 
 REGION_CENTERS = [
@@ -381,20 +427,17 @@ def create_hemisphere(
     topology_faces: list[tuple[int, int, int]],
     material: bpy.types.Material,
 ) -> tuple[bpy.types.Object, dict[int, int]]:
-    positions = [deform_unit_vertex(vertex, side) for vertex in topology_vertices]
-
     # Keep the icosphere winding on both sides. The deformation/export chain
     # already produces outward-facing normals; reversing the right shell turns
     # its exported normals inward.
     faces = topology_faces
-    positions = relax_intersections(positions, faces)
+    # The classifier is mirrored, so both sides share the snapped vertices.
+    units, base_labels = snap_to_borders(topology_vertices, faces)
+    positions = relax_intersections(deform_hemisphere(units, faces, side), faces)
 
     offset = 0 if side == "L" else 10
-    # Classify the smooth surface so that folds do not fray region borders.
-    labels = [
-        offset + classify_region(base_surface(vertex, side) * 0.001) + 1
-        for vertex in topology_vertices
-    ]
+    offset = 0 if side == "L" else 10
+    labels = [offset + base_label + 1 for base_label in base_labels]
 
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(v) for v in positions], [], faces)
