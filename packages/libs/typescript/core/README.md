@@ -47,11 +47,7 @@ The removed yabplot-era plot functions (`plotVertexwise`, `plotSubcortical`, `pl
 
 ## Assets
 
-`assets/models/brainthree20.glb` is the distributable copy of the shared source artifact in `packages/models/atlases/`. After regenerating the model, refresh the copy with:
-
-```bash
-pnpm --filter @brain.three.js/core sync:models
-```
+`assets/models/brainthree20.glb` is the distributable copy of the shared source artifact in `packages/models/atlases/`. It is copied automatically by `packages/models/scripts/generate.py` after a successful Blender export. `pnpm --filter @brain.three.js/core sync:models` remains available as a manual repair/sync command, but is not part of the normal regeneration workflow.
 
 When serving assets yourself, expose the GLB as `models/brainthree20.glb` under the directory passed as `assets.baseUrl`.
 

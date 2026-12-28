@@ -8,7 +8,7 @@
 pnpm --filter @brain.three.js/core typecheck
 pnpm --filter @brain.three.js/core test
 pnpm --filter @brain.three.js/core build
-pnpm --filter @brain.three.js/core sync:models  # copy packages/models GLBs into assets/models
+pnpm --filter @brain.three.js/core sync:models  # manual repair; model generation normally copies assets
 ```
 
 ## Layout
@@ -16,7 +16,7 @@ pnpm --filter @brain.three.js/core sync:models  # copy packages/models GLBs into
 - `src/` — library source; `src/index.ts` is the public API surface.
 - `src/data/glb.ts` — dependency-free GLB parser and brain atlas loader.
 - `src/plots/cortical.ts` — current plot implementation.
-- `assets/models/` — distributable GLB copies generated from `packages/models/atlases`.
+- `assets/models/` — distributable GLB copies written automatically by model generation from `packages/models/atlases`.
 - `test/` — vitest unit tests for the GLB atlas path.
 
 ## Conventions

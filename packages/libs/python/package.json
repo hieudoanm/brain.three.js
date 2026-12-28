@@ -1,9 +1,0 @@
-{
-  "name": "@brain.three.js/python",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Python library workspace wrapper for brainthree",
-  "scripts": {
-    "test": "PYTHONPATH=src python3 -m unittest discover -s tests -v"
-  }
-}

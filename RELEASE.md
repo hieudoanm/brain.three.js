@@ -5,7 +5,7 @@
 Independent browser visualizations for Blender-generated brain atlases, rendered
 with three.js. The active library centers on `plotCortical` and the
 self-contained `brainthree20.glb` cortical macro-atlas. Python utilities can
-load the same shared model artifact from `packages/models`.
+load the same packaged `brainthree20.glb` artifact without runtime dependencies.
 
 ### Download
 

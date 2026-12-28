@@ -52,7 +52,7 @@ class CorticalAtlas:
 
 
 def default_brainthree20_path() -> Path:
-    """Find the shared monorepo model without copying it into Python or TypeScript."""
+    """Find the packaged model, falling back to the monorepo source artifact."""
     env = os.environ.get("BRAINTHREE_MODELS")
     if env:
         root = Path(env).expanduser()
@@ -63,6 +63,10 @@ def default_brainthree20_path() -> Path:
         raise FileNotFoundError(f"BRAINTHREE_MODELS does not contain brainthree20.glb: {root}")
 
     here = Path(__file__).resolve()
+    packaged = here.parent / "assets" / "models" / "brainthree20.glb"
+    if packaged.is_file():
+        return packaged
+
     for parent in here.parents:
         for candidate in (
             parent / "packages" / "models" / "atlases" / "brainthree20.glb",
@@ -71,7 +75,8 @@ def default_brainthree20_path() -> Path:
             if candidate.is_file():
                 return candidate
     raise FileNotFoundError(
-        "could not find packages/models/atlases/brainthree20.glb; "
+        "could not find the packaged brainthree20.glb asset or "
+        "packages/models/atlases/brainthree20.glb; "
         "pass a path explicitly or set BRAINTHREE_MODELS"
     )
 
@@ -171,7 +176,7 @@ def load_brainthree20(
     *,
     coordinate_system: CoordinateSystem = "anatomical-mm",
 ) -> CorticalAtlas:
-    """Load the shared `packages/models` brainthree20 atlas."""
+    """Load the packaged brainthree20 cortical atlas."""
     return load_cortical_glb(
         path or default_brainthree20_path(), coordinate_system=coordinate_system
     )

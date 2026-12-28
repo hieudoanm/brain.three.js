@@ -1,0 +1,19 @@
+version = 1
+revision = 5
+requires-python = ">=3.10"
+
+[[package]]
+name = "brainthree"
+version = "0.0.1"
+source = { editable = "../../packages/libs/python" }
+
+[[package]]
+name = "brainthree-examples"
+version = "0.0.1"
+source = { virtual = "." }
+dependencies = [
+    { name = "brainthree" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "brainthree", editable = "../../packages/libs/python" }]

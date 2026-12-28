@@ -404,7 +404,7 @@ export async function loadGlbCorticalAtlas(
       if (!res.ok) {
         throw new Error(
           `brain.three.js: failed to load GLB atlas ${path} (${res.status}). ` +
-            'Serve packages/models/atlases as models/ under the asset base, or pass a matching assets.baseUrl.'
+            'Serve brainthree20.glb as models/brainthree20.glb under the asset base, or pass a matching assets.baseUrl.'
         );
       }
       return parseGlbCorticalAtlas(await res.arrayBuffer());

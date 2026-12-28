@@ -28,7 +28,9 @@ import bpy
 from mathutils import Vector
 
 ATLAS_ID = "brainthree20"
-ATLAS_VERSION = "0.1.0"
+ATLAS_VERSION = "0.0.1"
+SCHEMA = "brain.three.js/glb-cortical-atlas"
+SCHEMA_VERSION = 1
 GENERATOR = "brain.three.js/packages/models/scripts/create_brainthree20.py"
 
 # Ten bilateral macro-regions. The spatial classifier below is intentionally
@@ -93,7 +95,7 @@ REGIONS = region_table()
 REGION_BY_ID = {entry["id"]: entry for entry in REGIONS}
 
 
-def atlas_metadata() -> dict:
+def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 6) -> dict:
     dense_names = ["Unknown"]
     dense_colors = [[1.0, 1.0, 1.0]]
     for region in REGIONS:
@@ -105,8 +107,23 @@ def atlas_metadata() -> dict:
         "name": "brain.three.js Cortex 20",
         "version": ATLAS_VERSION,
         "kind": "procedural_cortical_macro_atlas",
+        "schema": SCHEMA,
+        "schemaVersion": SCHEMA_VERSION,
         "license": "MIT",
         "generator": GENERATOR,
+        "generation": {
+            "deterministic": True,
+            "topology": "blender_icosphere",
+            "subdivisions": subdivisions,
+            "orientation": "outward",
+        },
+        "classifier": {
+            "type": "warped_weighted_nearest_center",
+            "coordinateUnits": "millimetres",
+            "axisWeights": {"x": 22.0, "y": 29.0, "z": 23.0},
+            "centers": REGION_CENTERS,
+        },
+        "hemispheres": hemispheres or {},
         "anatomicalAccuracy": (
             "stylized procedural macro-parcellation; not validated for "
             "clinical, scientific, or individual-subject anatomical use"
@@ -324,7 +341,8 @@ def classify_region(position: Vector) -> int:
 
 def create_material() -> bpy.types.Material:
     material = bpy.data.materials.new("brainthree20_vertex_color")
-    material.use_nodes = True
+    if material.node_tree is None:
+        material.use_nodes = True
     nodes = material.node_tree.nodes
     links = material.node_tree.links
     vertex_color = nodes.new("ShaderNodeVertexColor")
@@ -345,9 +363,10 @@ def create_hemisphere(
 ) -> tuple[bpy.types.Object, dict[int, int]]:
     positions = [deform_unit_vertex(vertex, side) for vertex in topology_vertices]
 
-    # Mirroring x reverses orientation, so reverse right-hemisphere triangles
-    # to keep outward winding and correct normals.
-    faces = topology_faces if side == "L" else [(a, c, b) for a, b, c in topology_faces]
+    # Keep the icosphere winding on both sides. The deformation/export chain
+    # already produces outward-facing normals; reversing the right shell turns
+    # its exported normals inward.
+    faces = topology_faces
 
     offset = 0 if side == "L" else 10
     labels = [offset + classify_region(position) + 1 for position in positions]
@@ -381,16 +400,37 @@ def create_hemisphere(
     counts: dict[int, int] = {}
     for label in labels:
         counts[label] = counts.get(label, 0) + 1
-    return obj, counts
+
+    def bounds(axis: int) -> list[float]:
+        values = [position[axis] * 1000.0 for position in positions]
+        return [round(min(values), 3), round(max(values), 3)]
+
+    stats = {
+        "node": name,
+        "vertexCount": len(positions),
+        "faceCount": len(faces),
+        "labelRange": [offset + 1, offset + 10],
+        "regionVertexCounts": {str(label): counts[label] for label in sorted(counts)},
+        "boundsMillimetres": {
+            "x": bounds(0),
+            "y": bounds(1),
+            "z": bounds(2),
+        },
+    }
+    return obj, counts, stats
 
 
-def create_metadata_root(objects: list[bpy.types.Object]) -> bpy.types.Object:
+def create_metadata_root(
+    objects: list[bpy.types.Object],
+    hemisphere_stats: dict,
+    subdivisions: int,
+) -> bpy.types.Object:
     root = bpy.data.objects.new("Brainthree20Atlas", None)
     bpy.context.collection.objects.link(root)
     root.empty_display_type = "PLAIN_AXES"
     root.empty_display_size = 0.025
 
-    metadata = atlas_metadata()
+    metadata = atlas_metadata(hemisphere_stats, subdivisions)
     root["atlas"] = ATLAS_ID
     root["atlasVersion"] = ATLAS_VERSION
     root["generator"] = GENERATOR
@@ -479,13 +519,17 @@ def main() -> None:
 
     topology_vertices, topology_faces = icosphere_topology(args.subdivisions)
     material = create_material()
-    left, left_counts = create_hemisphere(
+    left, left_counts, left_stats = create_hemisphere(
         "Hemisphere_L", "L", topology_vertices, topology_faces, material
     )
-    right, right_counts = create_hemisphere(
+    right, right_counts, right_stats = create_hemisphere(
         "Hemisphere_R", "R", topology_vertices, topology_faces, material
     )
-    root = create_metadata_root([left, right])
+    root = create_metadata_root(
+        [left, right],
+        {"L": left_stats, "R": right_stats},
+        args.subdivisions,
+    )
 
     # Keep only the atlas hierarchy in the exported artifact.
     for obj in list(bpy.context.scene.objects):

@@ -67,6 +67,7 @@ describe('brainthree20 GLB atlas', () => {
     const atlas = parseGlbCorticalAtlas(buffer);
 
     expect(atlas.metadata.id).toBe('brainthree20');
+    expect(atlas.metadata.version).toBe('0.0.1');
     expect(atlas.regions).toHaveLength(20);
     expect(atlas.regions[0]).toBe('L_frontal_pole');
     expect(atlas.surfaces.L.nVertices).toBe(10242);

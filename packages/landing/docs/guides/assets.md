@@ -26,7 +26,7 @@ const assets = { baseUrl: '/brain-assets/' };
 await plotCortical(el, { atlas: 'brainthree20', assets });
 ```
 
-In the monorepo, `packages/models/atlases/brainthree20.glb` is the source artifact. `packages/libs/typescript/core/assets/models/brainthree20.glb` is the distributable copy used by the TypeScript package; refresh it with `pnpm --filter @brain.three.js/core sync:models` after regenerating the Blender model.
+In the monorepo, `packages/models/atlases/brainthree20.glb` is the source artifact. `packages/libs/typescript/core/assets/models/brainthree20.glb` and `packages/libs/python/src/brainthree/assets/models/brainthree20.glb` are distributable copies written automatically when the Blender model is regenerated.
 
 ## Provenance and accuracy
 

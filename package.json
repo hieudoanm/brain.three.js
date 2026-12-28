@@ -20,6 +20,9 @@
     "format:check": "turbo run format:check",
     "landing:build": "pnpm --filter @brain.three.js/landing build",
     "landing:dev": "pnpm --filter @brain.three.js/landing dev",
+    "models:generate": "uv --directory packages/models run python scripts/generate.py",
+    "models:test": "uv --directory packages/models run python scripts/validate_models.py",
+    "python:test": "uv --directory packages/libs/python run python -m unittest discover -s tests -v",
     "prepare": "husky || true"
   },
   "devDependencies": {

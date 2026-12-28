@@ -1,19 +1,28 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from brainthree import default_brainthree20_path, load_brainthree20
 
 
 class Brainthree20Test(unittest.TestCase):
-    def test_shared_model_is_discovered_from_packages_models(self):
+    def test_packaged_model_is_discovered(self):
         path = default_brainthree20_path()
         self.assertEqual(path.name, "brainthree20.glb")
-        self.assertIn("packages/models/atlases", path.as_posix())
+        self.assertIn("src/brainthree/assets/models", path.as_posix())
+
+    def test_packaged_model_matches_source_artifact(self):
+        repo = Path(__file__).resolve().parents[4]
+        source = repo / "packages" / "models" / "atlases" / "brainthree20.glb"
+        if not source.is_file():
+            self.skipTest("monorepo source artifact is unavailable")
+        self.assertEqual(default_brainthree20_path().read_bytes(), source.read_bytes())
 
     def test_loads_embedded_metadata(self):
         atlas = load_brainthree20()
         self.assertEqual(atlas.id, "brainthree20")
+        self.assertEqual(atlas.metadata["version"], "0.0.1")
         self.assertEqual(len(atlas.regions), 20)
         self.assertIn("L_frontal_pole", atlas.region_names)
         self.assertIn("R_medial_cortical", atlas.region_names)

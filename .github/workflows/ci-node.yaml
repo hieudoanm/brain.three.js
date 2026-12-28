@@ -31,6 +31,9 @@ jobs:
         with:
           install: node
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -49,10 +52,14 @@ jobs:
         run: pnpm run test
 
       - name: Validate shared models
-        run: pnpm --filter @brain.three.js/models test
+        run: |
+          uv --directory packages/models sync --locked
+          uv --directory packages/models run python scripts/validate_models.py
 
       - name: Test Python model loader
-        run: pnpm --filter @brain.three.js/python test
+        run: |
+          uv --directory packages/libs/python sync --locked
+          uv --directory packages/libs/python run python -m unittest discover -s tests -v
 
       - name: Build lib
         run:
