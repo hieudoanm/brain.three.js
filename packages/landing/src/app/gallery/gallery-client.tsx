@@ -11,6 +11,7 @@ import {
   PiCube,
   PiMagnet,
   PiPulse,
+  PiShareNetwork,
   PiWaveform,
 } from 'react-icons/pi';
 import SectionHead from '@/components/molecules/SectionHead';
@@ -24,6 +25,7 @@ const ENTRY_ICON: Record<string, IconType> = {
   'whole-brain-atlas': PiBrain,
   'cortical-region-data': PiChartLine,
   'subcortical-structures': PiCube,
+  'connectome-network': PiShareNetwork,
   'eeg-scalp-electrodes': PiPulse,
   'meg-sensor-orientations': PiMagnet,
   'fmri-activation-points': PiWaveform,
@@ -78,8 +80,9 @@ const GalleryClient: FC = () => (
       description={
         <>
           Browse examples of the consolidated reference-derived brain.glb —
-          detailed anatomy, region-wise data, and EEG/MEG/fMRI/fNIRS overlays.
-          Open a card for the live interactive visualization.
+          detailed anatomy, region-wise data, connectomes, and
+          EEG/MEG/fMRI/fNIRS overlays. Open a card for the live interactive
+          visualization.
         </>
       }
     />

@@ -18,7 +18,7 @@ pnpm --filter @brain.three.js/core build     # tsc declarations + vite lib build
 - `src/data/glb.ts` — dependency-free GLB/accessor parser and multimodal brain
   atlas loader.
 - `src/plots/brain.ts` — `plotBrain`, anatomy selection, scalar region data,
-  and EEG/MEG/fMRI/fNIRS overlay primitives.
+  and EEG/MEG/fMRI/fNIRS/connectome overlay primitives.
 - `src/render/` — orthographic multi-view WebGL renderer, materials, colorbar.
 - `assets/models/brain.glb` — generated distributable artifact copied by
   `packages/models/scripts/generate.py`; do not hand-edit.

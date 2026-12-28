@@ -23,7 +23,7 @@ const NAV_LINKS: { label: string; href: string }[] = [
 ];
 
 const DESCRIPTION =
-  'Brain in 3D — independent 3D brain visualizations for the web. brain.three.js renders a detailed multimodal whole-brain GLB with region-wise data, EEG/MEG/fMRI/fNIRS overlays, and multi-view layouts using three.js.';
+  'Brain in 3D — independent 3D brain visualizations for the web. brain.three.js renders a detailed multimodal whole-brain GLB with region-wise data, EEG/MEG/fMRI/fNIRS/connectome overlays, and multi-view layouts using three.js.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://hieudoanm.github.io/brain.three.js/'),

@@ -10,13 +10,15 @@ export interface Rgba {
 
 /** Parse '#rgb'/'#rrggbb'/'rgb(...)' or use [r,g,b] floats 0-1 / 0-255 ints. */
 export function parseColor(
-  color: Rgba | string | [number, number, number]
+  color:
+    Rgba | string | [number, number, number] | [number, number, number, number]
 ): [number, number, number, number] {
   if (typeof color !== 'string') {
     if (Array.isArray(color)) {
-      const [r, g, b] = color;
+      const [r, g, b, a] = color;
       const scale = Math.max(r!, g!, b!) > 1 ? 1 / 255 : 1;
-      return [r! * scale, g! * scale, b! * scale, 1];
+      const alpha = a === undefined ? 1 : a > 1 ? a / 255 : a;
+      return [r! * scale, g! * scale, b! * scale, alpha];
     }
     return [color.r, color.g, color.b, color.a ?? 1];
   }

@@ -160,7 +160,7 @@ describe('consolidated multimodal brain.glb', () => {
       string,
       { supported?: boolean }
     >;
-    for (const modality of ['eeg', 'meg', 'fmri', 'fnirs']) {
+    for (const modality of ['eeg', 'meg', 'fmri', 'connectome', 'fnirs']) {
       expect(multimodal[modality]?.supported).toBe(true);
     }
   });

@@ -9,7 +9,7 @@ brain.three.js uses one self-contained GLB atlas file rather than a manifest plu
 - per-vertex integer structure ids in the custom `_REGION` glTF attribute
 - categorical colors in `COLOR_0`
 - region names, ontology identifiers, centroids, bounds, mesh statistics, dense LUT colors, units, provenance, and accuracy caveats in glTF `extras`
-- multimodal metadata describing the coordinate frame and required user-supplied EEG/MEG/fMRI/fNIRS data
+- multimodal metadata describing the coordinate frame and required user-supplied EEG/MEG/fMRI/fNIRS/connectome data
 
 The glTF file uses metre-scale coordinates. Its metadata records `suggestedNeuroimagingScale: 1000`; the TypeScript and Python loaders convert positions to anatomical RAS millimetres for rendering and analysis.
 

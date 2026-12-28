@@ -5,7 +5,7 @@ reference-derived multimodal whole-brain `brain.glb` in the browser with
 three.js.
 
 - `core` — dependency-free GLB loading and `plotBrain` rendering with anatomical
-  selection plus EEG/MEG/fMRI/fNIRS overlays.
+  selection plus EEG/MEG/fMRI/fNIRS/connectome overlays.
 - `react` — React hook/component bindings.
 - `solid` — Solid primitive/component bindings.
 - `vue` — Vue composable/component bindings.

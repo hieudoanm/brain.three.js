@@ -37,8 +37,8 @@ const FEATURES = [
   },
   {
     icon: PiStack,
-    title: 'EEG/MEG/fMRI/fNIRS overlays',
-    body: 'Scalp electrodes, MEG sensors and orientations, fMRI activation samples, and fNIRS optode channels share one anatomical RAS millimetre coordinate frame.',
+    title: 'Multimodal and connectome overlays',
+    body: 'Scalp electrodes, MEG sensors and orientations, fMRI activation samples, fNIRS channels, and weighted connectomes share one anatomical RAS millimetre coordinate frame.',
   },
   {
     icon: PiCube,
@@ -62,7 +62,7 @@ const HomePage: NextPage = () => (
           visualizations for the web
         </>
       }
-      description="brain.three.js renders a detailed reference-derived whole-brain GLB with three.js — region-wise data, EEG/MEG/fMRI/fNIRS overlays, publication-style multi-view layouts, and framework bindings for React, Solid, Vue, and Svelte."
+      description="brain.three.js renders a detailed reference-derived whole-brain GLB with three.js — region-wise data, EEG/MEG/fMRI/fNIRS/connectome overlays, publication-style multi-view layouts, and framework bindings for React, Solid, Vue, and Svelte."
       primary={{ label: 'Browse the gallery', href: '/gallery' }}
       secondary={{ label: 'Read the docs', href: '/docs' }}
       stats={[

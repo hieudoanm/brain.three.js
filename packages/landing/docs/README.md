@@ -10,7 +10,7 @@ New here? Start with the [Quickstart](/docs/guides/quickstart/), then browse the
 
 - **`plotBrain`** — detailed anatomical rendering, region-wise scalar data, and multimodal overlays, returning a `PlotHandle` (`toPNG()`, `update()`, `rotate()`, `setRotation()`, `dispose()`).
 - **brain.glb** — 283 reference-derived anatomical meshes (141 bilateral structures plus the midline optic chiasm) plus a scalp visualization scaffold.
-- **Multimodal coordinates** — EEG electrodes, MEG sensors, fMRI samples, and fNIRS optodes use anatomical RAS millimetres (`x` right, `y` anterior, `z` superior).
+- **Multimodal coordinates** — EEG electrodes, MEG sensors, fMRI samples, fNIRS optodes, and connectome nodes use anatomical RAS millimetres (`x` right, `y` anterior, `z` superior).
 - **Dependency-free GLB loading** — the core parses glTF binary containers, accessors, embedded metadata, mesh indices, positions, colors, and `_REGION` labels directly.
 - **Render controls** — multiple orthographic views, camera orbit controls, material styles, anatomical-system filtering, translucent scalp rendering, colorbars, and PNG export.
 - **Framework bindings** — `@brain.three.js/react`, `@brain.three.js/solid`, `@brain.three.js/vue`, and `@brain.three.js/svelte`.

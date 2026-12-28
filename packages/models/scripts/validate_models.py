@@ -192,7 +192,7 @@ def validate_multimodal_brain(
 
     multimodal = metadata.get("multimodal", {})
     require(multimodal.get("coordinateFrame") == "anatomical-mm", "multimodal coordinate frame mismatch")
-    for modality in ("eeg", "meg", "fmri", "fnirs"):
+    for modality in ("eeg", "meg", "fmri", "connectome", "fnirs"):
         require(isinstance(multimodal.get(modality), dict), f"missing {modality} multimodal metadata")
         require(multimodal[modality].get("supported") is True, f"{modality} is not marked supported")
 

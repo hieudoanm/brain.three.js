@@ -2,7 +2,7 @@
 
 These examples load the packaged multimodal `brain.glb` atlas through the
 dependency-free `brainthree` Python loader and render cortical anatomy,
-subcortical anatomy, and EEG/MEG/fMRI/fNIRS-style overlays to PNG.
+subcortical anatomy, and EEG/MEG/fMRI/fNIRS/connectome-style overlays to PNG.
 
 The renderer in `brain_render.py` is a small standard-library software triangle
 renderer with z-buffering and directional shading. It renders each view at
@@ -47,7 +47,8 @@ Generated files are written to `renders/`:
 | `05-meg-sensors.png`          | MEG sensor positions and orientations                     |
 | `06-fmri-points.png`          | fMRI statistical/activation samples                       |
 | `07-fnirs-channels.png`       | fNIRS optodes and channel connections                     |
-| `08-multimodal-overview.png`  | combined EEG/MEG/fMRI/fNIRS visualization                 |
+| `08-multimodal-overview.png`  | combined EEG/MEG/fMRI/fNIRS/connectome visualization      |
+| `09-connectome-network.png`   | weighted anatomical connectome network                    |
 
 The bundled anatomy is a CC-BY-4.0 Human Reference Atlas derivative. Preserve
 attribution when redistributing rendered outputs; see

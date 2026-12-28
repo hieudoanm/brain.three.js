@@ -86,6 +86,43 @@ MOTOR_DATA = {
     "R_superior_frontal_gyrus": -0.3,
 }
 
+CONNECTOME_NODES = [
+    {"name": "L motor", "region": "L_precentral_gyrus", "value": 1.5},
+    {"name": "R motor", "region": "R_precentral_gyrus", "value": 1.1},
+    {"name": "L sensory", "region": "L_postcentral_gyrus", "value": 0.8},
+    {"name": "R sensory", "region": "R_postcentral_gyrus", "value": 0.6},
+    {"name": "L temporal", "region": "L_superior_temporal_gyrus", "value": -0.5},
+    {"name": "R temporal", "region": "R_superior_temporal_gyrus", "value": -0.2},
+]
+CONNECTOME_MATRIX = [[0.0 for _ in CONNECTOME_NODES] for _ in CONNECTOME_NODES]
+for source, target, value in [
+    (0, 1, 0.55),
+    (0, 2, 0.9),
+    (1, 3, 0.75),
+    (2, 3, 0.35),
+    (2, 4, 0.65),
+    (3, 5, 0.5),
+    (4, 5, 0.4),
+    (0, 4, 0.25),
+]:
+    CONNECTOME_MATRIX[source][target] = value
+    CONNECTOME_MATRIX[target][source] = value
+CONNECTOME = {
+    "nodes": CONNECTOME_NODES,
+    "matrix": CONNECTOME_MATRIX,
+    "threshold": 0.2,
+    "curvature": 0.28,
+    "curve_segments": 18,
+    "edge_radius": 1.1,
+    "node_radius": 2.7,
+}
+CONNECTOME_OVERVIEW = {
+    **CONNECTOME,
+    "opacity": 0.55,
+    "edge_radius": 0.7,
+    "node_radius": 1.8,
+}
+
 EXAMPLES = [
     {
         "filename": "01-cortical-atlas.png",
@@ -150,8 +187,17 @@ EXAMPLES = [
         "meg": MEG,
         "fmri": FMRI,
         "fnirs": FNIRS,
+        "connectome": CONNECTOME_OVERVIEW,
         "cmap": "coolwarm",
         "vminmax": (-2.0, 2.0),
+    },
+    {
+        "filename": "09-connectome-network.png",
+        "systems": ["cortical"],
+        "views": ("left_lateral", "superior", "right_lateral"),
+        "connectome": CONNECTOME,
+        "cmap": "viridis",
+        "vminmax": (-1.0, 1.5),
     },
 ]
 

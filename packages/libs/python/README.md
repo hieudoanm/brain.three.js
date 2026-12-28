@@ -26,8 +26,8 @@ override.
 
 Runnable software-rendered examples live in
 [`examples/python`](../../../examples/python/). They demonstrate anatomical
-selection plus EEG/MEG/fMRI/fNIRS-style overlays without third-party Python
-runtime dependencies.
+selection plus EEG/MEG/fMRI/fNIRS/connectome-style overlays without third-party
+Python runtime dependencies.
 
 By default coordinates are anatomical RAS millimetres: `x` right, `y` anterior,
 `z` superior, with the origin at the atlas anatomical bounding-box midpoint (a

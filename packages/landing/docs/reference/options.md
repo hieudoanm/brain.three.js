@@ -42,4 +42,4 @@ All views render through one WebGL context using scissor viewports. `yaw` orbits
 
 ## Multimodal overlays
 
-`eeg`, `meg`, `fmri`, and `fnirs` are optional overlay objects. Positions are always atlas-centered anatomical RAS millimetres. See [plotBrain](/docs/plots/core/brain/) for their exact shapes.
+`eeg`, `meg`, `fmri`, `fnirs`, and `connectome` are optional overlay objects. Positions are always atlas-centered anatomical RAS millimetres. See [plotBrain](/docs/plots/core/brain/) for their exact shapes.

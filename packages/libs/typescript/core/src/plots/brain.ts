@@ -8,6 +8,13 @@ import {
   type GlbBrainMesh,
 } from '../data/glb';
 import { prepData, type RegionData } from '../geometry/mapValues';
+import {
+  connectomeEdgePolyline,
+  connectomePolylineSegments,
+  resolveConnectome,
+  type ConnectomeOverlay,
+  type ResolvedConnectome,
+} from '../geometry/connectome';
 import { tubeFromSegments } from '../geometry/tubes';
 import {
   loadColormap,
@@ -125,6 +132,7 @@ export interface BrainOptions {
   meg?: MEGOverlay;
   fmri?: FMRIOverlay;
   fnirs?: FNIRSOverlay;
+  connectome?: ConnectomeOverlay;
   assets?: AssetSource;
 }
 
@@ -197,7 +205,9 @@ function addSensorSpheres(
   defaultRadius: number,
   fallbackColor: string,
   cmap: ColormapTable,
-  vminmax?: [number | null, number | null]
+  vminmax?: [number | null, number | null],
+  depthTest = true,
+  renderOrder = 0
 ): void {
   const [vmin, vmax] = valueRange(values, vminmax);
   sensors.forEach((sensor, index) => {
@@ -213,8 +223,11 @@ function addSensorSpheres(
       color: new THREE.Color(color[0], color[1], color[2]),
       transparent: color[3] < 1,
       opacity: color[3],
+      depthTest,
+      depthWrite: depthTest && color[3] >= 1,
     });
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = renderOrder;
     mesh.position.set(position[0], position[1], position[2]);
     mesh.name = sensor.name ? `sensor:${sensor.name}` : `sensor:${index}`;
     scene.addMesh(mesh, 'both');
@@ -387,6 +400,82 @@ function addFnirsOverlay(
   }
 }
 
+function addConnectomeOverlay(
+  scene: BrainScene,
+  connectome: ResolvedConnectome,
+  overlay: ConnectomeOverlay,
+  cmap: ColormapTable,
+  vminmax?: [number | null, number | null]
+): void {
+  const edgeValues = connectome.edges.map((edge) => edge.value ?? Number.NaN);
+  const [vmin, vmax] = valueRange(edgeValues, vminmax);
+  const curvature = overlay.curvature ?? 0.18;
+  const curveSegments = curvature === 0 ? 1 : (overlay.curveSegments ?? 16);
+  const defaultRadius = overlay.edgeRadius ?? 0.9;
+  const opacityScale = overlay.opacity ?? 1;
+  const depthTest = overlay.depthTest ?? false;
+  const renderOrder = depthTest ? 0 : 20;
+
+  for (const edge of connectome.edges) {
+    const points = connectomeEdgePolyline(
+      edge.a,
+      edge.b,
+      curvature,
+      curveSegments
+    );
+    const geometry = tubeFromSegments(
+      points,
+      connectomePolylineSegments(points.length / 3),
+      edge.radius ?? defaultRadius,
+      8
+    );
+    const color =
+      edge.color !== undefined
+        ? parseColor(edge.color as Parameters<typeof parseColor>[0])
+        : edge.value !== undefined && Number.isFinite(edge.value)
+          ? scalarColor(edge.value, vmin, vmax, cmap)
+          : parseColor('#ff7f0e');
+    const opacity = color[3] * opacityScale;
+    const material = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(color[0], color[1], color[2]),
+      transparent: opacity < 1,
+      opacity,
+      depthTest,
+      depthWrite: depthTest && opacity >= 1,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = renderOrder;
+    mesh.name = `connectome-edge:${edge.name ?? `${edge.sourceIndex}-${edge.targetIndex}`}`;
+    scene.addMesh(mesh, 'both');
+  }
+
+  if (overlay.showNodes !== false) {
+    const nodes: SensorInput[] = connectome.nodes.map((node) => {
+      const sensor: SensorInput = {
+        name: node.name ?? node.region ?? `N${node.index + 1}`,
+        position: node.position,
+      };
+      if (node.value !== undefined) sensor.value = node.value;
+      if (node.color !== undefined) {
+        sensor.color = node.color;
+      }
+      if (node.radius !== undefined) sensor.radius = node.radius;
+      return sensor;
+    });
+    addSensorSpheres(
+      scene,
+      nodes,
+      undefined,
+      overlay.nodeRadius ?? 2.2,
+      '#ff7f0e',
+      cmap,
+      vminmax,
+      depthTest,
+      renderOrder
+    );
+  }
+}
+
 function includedStructures(
   atlas: GlbBrainAtlas,
   options: BrainOptions
@@ -456,7 +545,7 @@ function svgToDataURL(svg: string): Promise<HTMLImageElement> {
 
 /**
  * plotBrain — render the consolidated reference-derived whole-brain GLB with
- * optional region-wise anatomy data and EEG/MEG/fMRI/fNIRS overlays.
+ * optional region-wise anatomy data, connectomes, and EEG/MEG/fMRI/fNIRS overlays.
  * All overlay coordinates are atlas-centered anatomical RAS millimetres.
  */
 export async function plotBrain(
@@ -471,6 +560,9 @@ export async function plotBrain(
   }
   const base = assetBase(options.assets ?? {});
   const atlas = await loadGlbBrainAtlas(atlasName, base);
+  const connectome = options.connectome
+    ? resolveConnectome(options.connectome, atlas)
+    : null;
 
   const baseViews = resolveViews(options.views);
   let rotation = normalizeViewRotation(options.rotation);
@@ -502,6 +594,12 @@ export async function plotBrain(
   for (const sensor of options.meg?.sensors ?? []) {
     if (sensor.value !== undefined && Number.isFinite(sensor.value))
       overlayValues.push(sensor.value);
+  }
+  for (const node of connectome?.nodes ?? []) {
+    if (node.value !== undefined) overlayValues.push(node.value);
+  }
+  for (const edge of connectome?.edges ?? []) {
+    if (edge.value !== undefined) overlayValues.push(edge.value);
   }
   const scalarValues = [...regionValues, ...overlayValues];
   const [vmin, vmax] = valueRange(scalarValues, options.vminmax);
@@ -589,6 +687,15 @@ export async function plotBrain(
   if (options.fnirs) {
     addFnirsOverlay(scene, options.fnirs, cmap, sharedRange);
   }
+  if (connectome && options.connectome) {
+    addConnectomeOverlay(
+      scene,
+      connectome,
+      options.connectome,
+      cmap,
+      sharedRange
+    );
+  }
 
   const overlayHasScalarData = Boolean(
     options.eeg?.values ||
@@ -596,7 +703,9 @@ export async function plotBrain(
     options.meg?.values ||
     options.meg?.sensors.some((sensor) => sensor.value !== undefined) ||
     options.fmri?.values ||
-    options.fnirs?.channels.some((channel) => channel.value !== undefined)
+    options.fnirs?.channels.some((channel) => channel.value !== undefined) ||
+    connectome?.nodes.some((node) => node.value !== undefined) ||
+    connectome?.edges.some((edge) => edge.value !== undefined)
   );
   let strip: ColorbarStrip | null = null;
   if ((data && regionValues.length > 0) || overlayHasScalarData) {

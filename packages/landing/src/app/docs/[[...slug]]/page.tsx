@@ -64,7 +64,7 @@ const SECTIONS: { href: string; title: string; blurb: string }[] = [
     href: '/docs/plots/core/brain/',
     title: 'plotBrain',
     blurb:
-      'Detailed anatomy, region-wise data, and EEG/MEG/fMRI/fNIRS overlays.',
+      'Detailed anatomy, region-wise data, connectomes, and EEG/MEG/fMRI/fNIRS overlays.',
   },
   {
     href: '/docs/plots/react/brain/',

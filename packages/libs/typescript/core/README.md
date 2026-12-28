@@ -45,7 +45,7 @@ handle.dispose();
 
 ## Multimodal overlays
 
-EEG electrodes, MEG sensors, fMRI sample points, and fNIRS optodes/channels use anatomical RAS millimetres (`x` right, `y` anterior, `z` superior):
+EEG electrodes, MEG sensors, fMRI sample points, fNIRS optodes/channels, and connectome networks use anatomical RAS millimetres (`x` right, `y` anterior, `z` superior):
 
 ```ts
 await plotBrain(container, {
@@ -61,16 +61,33 @@ await plotBrain(container, {
 });
 ```
 
+Connectome nodes may use explicit positions or anatomical region centroids; weighted edges can be explicit or matrix-derived:
+
+```ts
+await plotBrain(container, {
+  assets,
+  systems: ['cortical'],
+  connectome: {
+    nodes: [
+      { name: 'L motor', region: 'L_precentral_gyrus' },
+      { name: 'R motor', region: 'R_precentral_gyrus' },
+    ],
+    edges: [{ source: 'L motor', target: 'R motor', value: 0.8 }],
+    curvature: 0.25,
+  },
+});
+```
+
 Acquisition-specific positions are not embedded in the atlas; coregister your experimental coordinates into this frame. The embedded coordinate metadata defines the origin as the anatomical bounding-box midpoint: a visualization origin, not an MNI/template, scanner, or anterior-commissure origin.
 
 ## Current API
 
-- `plotBrain(container, options)` — render detailed anatomy categorically or with region-wise scalar data and optional EEG/MEG/fMRI/fNIRS overlays. Supports an initial `rotation` option and live `rotate`/`setRotation` handle methods.
+- `plotBrain(container, options)` — render detailed anatomy categorically or with region-wise scalar data and optional EEG/MEG/fMRI/fNIRS and connectome overlays. Supports an initial `rotation` option and live `rotate`/`setRotation` handle methods.
 - `getAvailableResources()` / `getAtlasRegions()` / `fetchLut()` — inspect the embedded atlas.
 - `loadGlbBrainAtlas()` / `parseGlbBrainAtlas()` — dependency-free GLB atlas loading.
 - `loadColormap()` — small built-in colormaps: `coolwarm`, `viridis`, `plasma`, `greys`, `gray`.
 
-The removed yabplot-era plot functions (`plotVertexwise`, `plotSubcortical`, `plotConnectome`, `plotTracts`, `plotVoxelwise`) and converted binary atlas pipeline are archived in `drive/projects/yablot.js`; they are not part of this package.
+The removed yabplot-era standalone plot functions (`plotVertexwise`, `plotSubcortical`, `plotConnectome`, `plotTracts`, `plotVoxelwise`) and converted binary atlas pipeline are archived in `drive/projects/yablot.js`. Connectome functionality is now exposed as a `plotBrain` overlay rather than through the legacy standalone API.
 
 ## Assets
 

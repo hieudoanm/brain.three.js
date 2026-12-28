@@ -54,7 +54,7 @@ class BrainTest(unittest.TestCase):
         self.assertIn("not an MNI", coordinate_system["origin"]["caveat"])
         multimodal = atlas.metadata["multimodal"]
         self.assertEqual(multimodal["coordinateFrame"], "anatomical-mm")
-        for modality in ("eeg", "meg", "fmri", "fnirs"):
+        for modality in ("eeg", "meg", "fmri", "connectome", "fnirs"):
             self.assertTrue(multimodal[modality]["supported"])
 
     def test_loads_detailed_anatomical_structures(self):

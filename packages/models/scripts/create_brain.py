@@ -851,6 +851,17 @@ def build_atlas(female_path: Path, male_path: Path, out: Path) -> dict:
                 ],
                 "surfaceTargets": ["cortical", "subcortical", "cerebellar"],
             },
+            "connectome": {
+                "supported": True,
+                "requiredUserData": [
+                    "node positions in anatomical RAS millimetres or anatomical structure names",
+                    "explicit weighted edges or an adjacency matrix",
+                ],
+                "nodeTargets": [
+                    "anatomical structure centroids",
+                    "user-supplied coordinates",
+                ],
+            },
             "fnirs": {
                 "supported": True,
                 "scaffold": "M_scalp_surface",

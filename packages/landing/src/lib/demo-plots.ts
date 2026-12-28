@@ -136,6 +136,36 @@ const FNIRS_CHANNELS = [
   ['S4', 'D4', 0.4],
 ].map(([source, detector, value]) => ({ source, detector, value }));
 
+const CONNECTOME_NODE_SPECS: Array<[string, string, number]> = [
+  ['L motor', 'L_precentral_gyrus', 1.5],
+  ['R motor', 'R_precentral_gyrus', 1.1],
+  ['L sensory', 'L_postcentral_gyrus', 0.8],
+  ['R sensory', 'R_postcentral_gyrus', 0.6],
+  ['L temporal', 'L_superior_temporal_gyrus', -0.5],
+  ['R temporal', 'R_superior_temporal_gyrus', -0.2],
+];
+const CONNECTOME_NODES = CONNECTOME_NODE_SPECS.map(([name, region, value]) => ({
+  name,
+  region,
+  value,
+}));
+const CONNECTOME_MATRIX = Array.from({ length: CONNECTOME_NODES.length }, () =>
+  Array.from({ length: CONNECTOME_NODES.length }, () => 0)
+);
+for (const [source, target, value] of [
+  [0, 1, 0.55],
+  [0, 2, 0.9],
+  [1, 3, 0.75],
+  [2, 3, 0.35],
+  [2, 4, 0.65],
+  [3, 5, 0.5],
+  [4, 5, 0.4],
+  [0, 4, 0.25],
+] as Array<[number, number, number]>) {
+  CONNECTOME_MATRIX[source]![target] = value;
+  CONNECTOME_MATRIX[target]![source] = value;
+}
+
 const CORTICAL_DATA = {
   L_precentral_gyrus: 1.8,
   R_precentral_gyrus: 1.2,
@@ -201,6 +231,31 @@ export const GALLERY_PLOTS: GalleryEntry[] = [
       views: ['left_lateral', 'anterior', 'superior'],
     },
     tags: ['subcortical', 'thalamus', 'brainstem'],
+  },
+  {
+    id: 'connectome-network',
+    kind: 'brain',
+    title: 'Connectome — weighted anatomical network',
+    blurb:
+      'Weighted edges between anatomical region centroids rendered as curved coloured tubes over detailed cortical anatomy.',
+    call: 'plotBrain({ systems: ["cortical"], connectome: { nodes, matrix, threshold: 0.2 } })',
+    options: {
+      atlas: 'brain',
+      systems: ['cortical'],
+      connectome: {
+        nodes: CONNECTOME_NODES,
+        matrix: CONNECTOME_MATRIX,
+        threshold: 0.2,
+        curvature: 0.28,
+        curveSegments: 18,
+        edgeRadius: 1.1,
+        nodeRadius: 2.7,
+      },
+      cmap: 'viridis',
+      zoom: ZOOM,
+      views: ['left_lateral', 'superior', 'right_lateral'],
+    },
+    tags: ['connectome', 'matrix', 'network'],
   },
   {
     id: 'eeg-scalp-electrodes',

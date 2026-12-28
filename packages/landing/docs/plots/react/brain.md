@@ -24,6 +24,6 @@ import { BrainPlot } from '@brain.three.js/react';
 />;
 ```
 
-`prepare` can asynchronously assemble sensor coordinates or imaging arrays. It must return plain serializable options; EEG/MEG/fMRI/fNIRS positions use anatomical RAS millimetres. `onHandle` receives the live `PlotHandle` (`toPNG()`, `update()`, `dispose()`).
+`prepare` can asynchronously assemble sensor coordinates or imaging arrays. It must return plain serializable options; EEG/MEG/fMRI/fNIRS/connectome positions use anatomical RAS millimetres. `onHandle` receives the live `PlotHandle` (`toPNG()`, `update()`, `dispose()`).
 
 Serve `brain.glb` as `/brain-assets/models/brain.glb` or adjust the `assets` base URL.

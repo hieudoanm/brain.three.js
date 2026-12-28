@@ -39,6 +39,13 @@ export {
   type LutTable,
 } from './data/glb';
 
+export type {
+  ConnectomeColor,
+  ConnectomeEdge,
+  ConnectomeNode,
+  ConnectomeOverlay,
+} from './geometry/connectome';
+
 export {
   assetBase,
   defaultAssetBase,

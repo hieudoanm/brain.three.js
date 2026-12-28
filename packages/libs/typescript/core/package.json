@@ -19,7 +19,8 @@
     "eeg",
     "meg",
     "fmri",
-    "fnirs"
+    "fnirs",
+    "connectome"
   ],
   "homepage": "https://github.com/hieudoanm/brain.three.js",
   "repository": {

@@ -9,13 +9,13 @@
 Interactive reference-derived 3D brain visualization for the web, built around
 one detailed multimodal `brain.glb` and rendered with three.js. The active API
 supports anatomical-system selection, structure-wise scalar data, and
-EEG/MEG/fMRI/fNIRS overlays in anatomical coordinates.
+EEG/MEG/fMRI/fNIRS and connectome overlays in anatomical coordinates.
 
 **Live demo:** <https://hieudoanm.github.io/brain.three.js/> · **Gallery:**
 <https://hieudoanm.github.io/brain.three.js/gallery/>
 
 Topics: `brain`, `visualization`, `threejs`, `webgl`, `typescript`, `python`,
-`gltf`, `eeg`, `meg`, `fmri`, `fnirs`
+`gltf`, `eeg`, `meg`, `fmri`, `fnirs`, `connectome`
 
 ## Table of Contents
 
@@ -41,7 +41,8 @@ Topics: `brain`, `visualization`, `threejs`, `webgl`, `typescript`, `python`,
   orthographic multi-view layouts, material styles, anatomical filtering,
   colorbars, and exact-size `toPNG()` export.
 - **Multimodal overlays** — EEG electrodes, MEG sensors and orientations, fMRI
-  sample points, and fNIRS optodes/channels in anatomical RAS millimetres.
+  sample points, fNIRS optodes/channels, and weighted connectome networks in
+  anatomical RAS millimetres.
 - **Dependency-free GLB parsing** — both TypeScript and Python read the same GLB
   artifact without heavyweight glTF dependencies.
 - **Framework bindings** — `@brain.three.js/react`, `@brain.three.js/solid`,
@@ -56,9 +57,9 @@ Topics: `brain`, `visualization`, `threejs`, `webgl`, `typescript`, `python`,
 | :-----------------------------------------------------: | :------------------------------------------------: | :------------------------------------------: |
 | ![detailed brain atlas](assets/plots/brain-preview.png) | ![EEG electrodes](assets/plots/eeg-electrodes.png) | ![MEG sensors](assets/plots/meg-sensors.png) |
 
-|                     fMRI                     |                       fNIRS                        |                          Multimodal                          |
-| :------------------------------------------: | :------------------------------------------------: | :----------------------------------------------------------: |
-| ![fMRI points](assets/plots/fmri-points.png) | ![fNIRS channels](assets/plots/fnirs-channels.png) | ![multimodal overview](assets/plots/multimodal-overview.png) |
+|                     fMRI                     |                       fNIRS                        |                         Connectome                         |
+| :------------------------------------------: | :------------------------------------------------: | :--------------------------------------------------------: |
+| ![fMRI points](assets/plots/fmri-points.png) | ![fNIRS channels](assets/plots/fnirs-channels.png) | ![connectome network](assets/plots/connectome-network.png) |
 
 The Python gallery images above are deliberately lightweight software-rendered
 examples; the web gallery uses the full three.js surface renderer.

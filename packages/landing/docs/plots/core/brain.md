@@ -1,4 +1,4 @@
-`plotBrain` renders the consolidated whole-brain GLB. It can show categorical anatomy, paint region-wise scalar data, and overlay EEG/MEG/fMRI/fNIRS visualization data in the same anatomical coordinate frame.
+`plotBrain` renders the consolidated whole-brain GLB. It can show categorical anatomy, paint region-wise scalar data, and overlay EEG/MEG/fMRI/fNIRS data and weighted connectome networks in the same anatomical coordinate frame.
 
 ```ts
 import { plotBrain } from '@brain.three.js/core';
@@ -112,6 +112,46 @@ await plotBrain(container, {
 ```
 
 Sources and detectors can be referenced by index or name. Channels render as tubes; optodes render as red/blue spheres.
+
+## Connectome
+
+Connectome nodes can use explicit coordinates or anatomical structure centroids. Edges can be explicit, derived from an adjacency matrix, or both:
+
+```ts
+await plotBrain(container, {
+  systems: ['cortical'],
+  connectome: {
+    nodes: [
+      { name: 'L motor', region: 'L_precentral_gyrus', value: 1.4 },
+      { name: 'R motor', region: 'R_precentral_gyrus', value: 0.9 },
+      { name: 'L temporal', region: 'L_superior_temporal_gyrus' },
+    ],
+    matrix: [
+      [0, 0.6, 0.2],
+      [0.6, 0, 0],
+      [0.2, 0, 0],
+    ],
+    threshold: 0.1,
+    curvature: 0.25,
+  },
+});
+```
+
+Explicit edges use `source`/`target` node indices, node names, or unique region names:
+
+```ts
+connectome: {
+  nodes: [
+    { name: 'A', position: [-30, -10, 55] },
+    { name: 'B', position: [30, -10, 55] },
+  ],
+  edges: [{ source: 'A', target: 'B', value: 0.8 }],
+}
+```
+
+Matrix input must be square in node order. Zero and non-finite entries are ignored. Undirected matrices use the upper triangle, falling back to the lower triangle when the upper entry is non-finite; `directed: true` reads every off-diagonal entry. `threshold` filters matrix weights by absolute value. Node and edge values share the figure colormap unless explicit colors are supplied.
+
+Useful connectome options include `nodeRadius`, `edgeRadius`, `showNodes`, `curvature` (`0` for straight tubes), `curveSegments`, `opacity`, and `depthTest`. Connectomes render through occluding anatomy by default (`depthTest: false`) for schematic legibility; set `depthTest: true` for anatomical occlusion.
 
 ## Camera rotation
 

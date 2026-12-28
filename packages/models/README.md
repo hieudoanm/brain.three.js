@@ -30,8 +30,8 @@ The GLB uses metre-scale glTF coordinates. Its metadata records
 `suggestedNeuroimagingScale: 1000`; TypeScript and Python loaders convert to
 anatomical RAS millimetres (`x` right, `y` anterior, `z` superior) whose origin
 is the atlas anatomical bounding-box midpoint rather than an MNI/scanner/AC-PC
-origin. EEG, MEG, fMRI, and fNIRS overlays supplied by consumers use that same
-coordinate frame.
+origin. EEG, MEG, fMRI, fNIRS, and connectome overlays supplied by consumers use
+that same coordinate frame.
 
 ## Source anatomy, attribution, and license
 
