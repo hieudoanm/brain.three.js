@@ -1,8 +1,8 @@
 # @brain.three.js/core
 
-Independent browser visualizations for Blender-generated brain atlases, rendered with three.js. MIT licensed.
+Browser visualizations of the detailed multimodal brain.three.js whole-brain GLB, rendered with three.js. Package code is MIT licensed; bundled anatomical geometry is CC BY 4.0 with required HuBMAP/HRA attribution — see `DATA_LICENSES.md`.
 
-The active core consumes self-contained GLB atlases from `packages/models`. The first atlas, `brainthree20`, embeds both cortical hemisphere meshes, per-vertex region labels, region colours, lookup tables, and provenance metadata in one binary glTF file.
+The active core consumes exactly one self-contained GLB atlas from `packages/models`: `brain.glb`. It embeds 283 anatomical structure meshes, a scalp visualization scaffold, per-structure labels, colors, lookup tables, ontology metadata, units, provenance, and multimodal coordinate metadata.
 
 > The original yabplot-compatible port has moved to the private archive at `drive/projects/yablot.js`. This package is no longer developed as a yabplot port or API-parity project. Some low-level rendering code retains yabplot-derived heritage and the MIT copyright notice in `LICENSE` must be preserved.
 
@@ -14,42 +14,67 @@ pnpm add @brain.three.js/core three   # workspace: "@brain.three.js/core": "work
 
 ## Quick start
 
-```ts
-import { plotCortical } from '@brain.three.js/core';
+Copy `node_modules/@brain.three.js/core/assets/models/brain.glb` into your application's static assets as `brain-assets/models/brain.glb` (or serve the package `assets/` directory yourself), then pass its parent base URL:
 
-const handle = await plotCortical(document.getElementById('brain')!, {
-  atlas: 'brainthree20',
+```ts
+import { plotBrain } from '@brain.three.js/core';
+
+const assets = { baseUrl: '/brain-assets/' };
+const handle = await plotBrain(document.getElementById('brain')!, {
+  atlas: 'brain',
+  assets,
+  systems: ['cortical'],
 });
 
-// Continuous region-wise data, keyed by embedded region name:
+// Continuous region-wise data, keyed by anatomical structure name:
 await handle.update({
   data: {
-    L_sensorimotor: 1.2,
-    R_sensorimotor: 0.8,
-    L_frontal_pole: -0.5,
+    L_precentral_gyrus: 1.8,
+    R_precentral_gyrus: 1.2,
+    L_postcentral_gyrus: 0.9,
   },
   cmap: 'coolwarm',
-  vminmax: [-1.5, 1.5],
+  vminmax: [-2, 2],
 });
 
 const png = await handle.toPNG();
 handle.dispose();
 ```
 
+## Multimodal overlays
+
+EEG electrodes, MEG sensors, fMRI sample points, and fNIRS optodes/channels use anatomical RAS millimetres (`x` right, `y` anterior, `z` superior):
+
+```ts
+await plotBrain(container, {
+  assets,
+  systems: ['cortical'],
+  showScaffold: true,
+  eeg: {
+    electrodes: [
+      { name: 'Cz', position: [0, -10, 105], value: 1.4 },
+      { name: 'C3', position: [-52, -10, 86], value: -0.8 },
+    ],
+  },
+});
+```
+
+Acquisition-specific positions are not embedded in the atlas; coregister your experimental coordinates into this frame. The embedded coordinate metadata defines the origin as the anatomical bounding-box midpoint: a visualization origin, not an MNI/template, scanner, or anterior-commissure origin.
+
 ## Current API
 
-- `plotCortical(container, options)` — render a GLB cortical atlas categorically or with region-wise scalar data.
-- `getAvailableResources()` / `getAtlasRegions()` / `fetchLut()` — inspect embedded atlases.
-- `loadGlbCorticalAtlas()` / `parseGlbCorticalAtlas()` — dependency-free GLB atlas loading.
+- `plotBrain(container, options)` — render detailed anatomy categorically or with region-wise scalar data and optional EEG/MEG/fMRI/fNIRS overlays.
+- `getAvailableResources()` / `getAtlasRegions()` / `fetchLut()` — inspect the embedded atlas.
+- `loadGlbBrainAtlas()` / `parseGlbBrainAtlas()` — dependency-free GLB atlas loading.
 - `loadColormap()` — small built-in colormaps: `coolwarm`, `viridis`, `plasma`, `greys`, `gray`.
 
 The removed yabplot-era plot functions (`plotVertexwise`, `plotSubcortical`, `plotConnectome`, `plotTracts`, `plotVoxelwise`) and converted binary atlas pipeline are archived in `drive/projects/yablot.js`; they are not part of this package.
 
 ## Assets
 
-`assets/models/brainthree20.glb` is the distributable copy of the shared source artifact in `packages/models/atlases/`. It is copied automatically by `packages/models/scripts/generate.py` after a successful Blender export. `pnpm --filter @brain.three.js/core sync:models` remains available as a manual repair/sync command, but is not part of the normal regeneration workflow.
+`assets/models/brain.glb` is the distributable copy of the shared source artifact in `packages/models/atlases/`. It is copied automatically by `packages/models/scripts/generate.py` after successful validation. `pnpm --filter @brain.three.js/core sync:models` remains available as a manual repair/sync command, but is not part of the normal regeneration workflow.
 
-When serving assets yourself, expose the GLB as `models/brainthree20.glb` under the directory passed as `assets.baseUrl`.
+When serving assets yourself, expose the GLB as `models/brain.glb` under the directory passed as `assets.baseUrl`.
 
 ## Development
 

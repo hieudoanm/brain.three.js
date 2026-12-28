@@ -4,7 +4,7 @@
   import { resolveProp, type BrainPlotProps } from './brain-plot-props';
 
   let {
-    kind = 'cortical',
+    kind = 'brain',
     options,
     prepare,
     assets,

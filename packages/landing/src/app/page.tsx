@@ -22,23 +22,23 @@ const GITHUB = 'https://github.com/hieudoanm/brain.three.js';
 const FEATURES = [
   {
     icon: PiMapTrifold,
-    title: 'GLB-native cortical atlases',
-    body: 'brainthree20 ships as one binary glTF file containing both hemisphere meshes, per-vertex region ids, colours, lookup tables, units, and provenance metadata.',
+    title: 'One multimodal brain GLB',
+    body: 'brain.glb ships as one binary glTF file containing 283 detailed anatomical structure meshes, per-structure ids, colours, lookup tables, units, coordinate metadata, and multimodal provenance.',
   },
   {
     icon: PiBrain,
-    title: 'Blender-generated models',
-    body: 'The atlas is procedural and original to this project. Blender generation scripts live in packages/models and are shared by the TypeScript and Python libraries.',
+    title: 'Reference-derived anatomy',
+    body: 'The atlas is derived from sex-averaged Visible Human/Allen reference structures and processed in packages/models for both the TypeScript and Python libraries.',
   },
   {
     icon: PiChartLine,
     title: 'Region-wise data mapping',
-    body: 'Paint categorical regions or continuous region→value dictionaries and arrays with built-in colormaps, sharp borders, blur processing, and NaN handling.',
+    body: 'Paint categorical anatomy or continuous region→value data with built-in colormaps, filtering by cortical, subcortical, white-matter, ventricular, cerebellar, or brainstem systems.',
   },
   {
     icon: PiStack,
-    title: 'Contours and render styles',
-    body: 'Sculpted, matte, glossy, flat, toon, soft, glass, and sketch looks — plus region boundary tubes, silhouettes, colorbars, and exact-size PNG export.',
+    title: 'EEG/MEG/fMRI/fNIRS overlays',
+    body: 'Scalp electrodes, MEG sensors and orientations, fMRI activation samples, and fNIRS optode channels share one anatomical RAS millimetre coordinate frame.',
   },
   {
     icon: PiCube,
@@ -62,12 +62,12 @@ const HomePage: NextPage = () => (
           visualizations for the web
         </>
       }
-      description="brain.three.js renders Blender-generated GLB cortical atlases with three.js — region-wise data, publication-style multi-view layouts, contours, and framework bindings for React, Solid, Vue, and Svelte."
+      description="brain.three.js renders a detailed reference-derived whole-brain GLB with three.js — region-wise data, EEG/MEG/fMRI/fNIRS overlays, publication-style multi-view layouts, and framework bindings for React, Solid, Vue, and Svelte."
       primary={{ label: 'Browse the gallery', href: '/gallery' }}
       secondary={{ label: 'Read the docs', href: '/docs' }}
       stats={[
         { value: '1', label: 'GLB atlas' },
-        { value: '20', label: 'cortical regions' },
+        { value: '283', label: 'anatomical structures' },
         { value: '4', label: 'framework bindings' },
       ]}>
       <div className="min-w-0">
@@ -81,7 +81,7 @@ const HomePage: NextPage = () => (
 
     <Features
       title="Built around its own brain atlas"
-      description="The project is no longer a yabplot port: models are generated in Blender, distributed as self-contained GLB files, and consumed directly by TypeScript and Python."
+      description="The project is independent: detailed anatomy is processed into one self-contained brain.glb and consumed directly by TypeScript and Python. Multimodal coordinates are atlas-centered anatomical RAS millimetres."
       features={FEATURES}
     />
 
@@ -89,17 +89,19 @@ const HomePage: NextPage = () => (
       <div className="mx-auto w-full max-w-3xl px-5">
         <div className="card border-base-300 bg-base-100 border">
           <div className="card-body items-center text-center">
-            <h2 className="text-2xl font-bold">Meet brainthree20</h2>
+            <h2 className="text-2xl font-bold">Meet brain.glb</h2>
             <p className="text-base-content/70 max-w-xl">
-              brainthree20 is a stylized cortical macro-atlas with 20 bilateral
-              regions. Its geometry, region ids, colours, lookup table, units,
-              and provenance travel together in a single GLB — no converted
-              yabplot manifest or external label files required.
+              brain.glb is a detailed whole-brain structural atlas with 283
+              anatomical meshes: 141 bilateral structures plus the midline optic
+              chiasm. Geometry, structure ids, ontology metadata, colours,
+              lookup tables, units, coordinate conversion, and multimodal
+              support metadata travel together in one file.
             </p>
             <p className="text-base-content/50 max-w-xl text-sm">
-              The atlas is procedural and intended for visualization
-              development. It is not anatomically validated and should not be
-              used for clinical or scientific anatomical claims.
+              The atlas is reference-derived and intended for visualization
+              development. It is not a clinical or individual-subject model;
+              EEG/MEG/fNIRS sensor coordinates must come from the acquisition or
+              coregistration pipeline.
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
               <Link href="/gallery" className="btn btn-primary btn-sm">
@@ -116,7 +118,7 @@ const HomePage: NextPage = () => (
 
     <CTA
       title="Explore the API"
-      description="A focused GLB cortical renderer, framework bindings for React, Solid, Vue and Svelte, and a Python reader for the same shared model — all on GitHub."
+      description="A detailed whole-brain renderer with multimodal overlays, framework bindings for React, Solid, Vue and Svelte, and a Python reader for the same shared brain.glb — all on GitHub."
       primary={{
         label: 'GitHub repository',
         href: GITHUB,

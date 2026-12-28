@@ -9,7 +9,7 @@ import {
 } from 'vue';
 import type { AssetSource, PlotHandle } from '@brain.three.js/core';
 
-export type BrainPlotKind = 'cortical';
+export type BrainPlotKind = 'brain';
 
 type PlotFn = (
   container: HTMLElement,
@@ -17,7 +17,7 @@ type PlotFn = (
 ) => Promise<PlotHandle>;
 
 const PLOT_FNS = {
-  cortical: 'plotCortical',
+  brain: 'plotBrain',
 } as const;
 
 export interface UseBrainPlotOptions {
@@ -91,7 +91,7 @@ export function useBrainPlot(
   watchEffect(() => {
     const m = mod.value;
     if (!m) return;
-    const kind = toValue(opts.kind) ?? 'cortical';
+    const kind = toValue(opts.kind) ?? 'brain';
     plotFn.value = m[PLOT_FNS[kind]] as unknown as PlotFn;
   });
 

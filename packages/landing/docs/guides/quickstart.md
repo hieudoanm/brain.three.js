@@ -8,47 +8,55 @@ pnpm add @brain.three.js/core three
 pnpm add @brain.three.js/react   # or solid / vue / svelte
 ```
 
-The package ships prebuilt ESM plus the small GLB atlas asset. `three` is external and should be installed by the application.
+The package ships prebuilt ESM plus the detailed GLB atlas asset. `three` is external and should be installed by the application. Copy the GLB somewhere your application serves statically, because bundlers do not automatically publish files from `node_modules`:
 
-## First plot
+```bash
+mkdir -p public/brain-assets/models
+cp node_modules/@brain.three.js/core/assets/models/brain.glb public/brain-assets/models/
+```
+
+## First anatomical plot
 
 ```ts
-import { plotCortical } from '@brain.three.js/core';
+import { plotBrain } from '@brain.three.js/core';
 
-const handle = await plotCortical(document.getElementById('brain')!, {
-  atlas: 'brainthree20',
+const assets = { baseUrl: '/brain-assets/' };
+const handle = await plotBrain(document.getElementById('brain')!, {
+  atlas: 'brain',
+  assets,
+  systems: ['cortical'],
   data: {
-    L_sensorimotor: 1.2,
-    R_sensorimotor: 0.8,
-    L_frontal_pole: -0.5,
+    L_precentral_gyrus: 1.8,
+    R_precentral_gyrus: 1.2,
+    L_postcentral_gyrus: 0.9,
   },
   cmap: 'coolwarm',
   style: 'sculpted',
   views: ['left_lateral', 'right_lateral'],
 });
 
-const png = await handle.toPNG(); // PNG data URL including the colorbar
-handle.dispose(); // free the WebGL context when done
+const png = await handle.toPNG();
 ```
 
-Omit `data` for a categorical atlas view — one LUT colour per region.
+## First EEG overlay
 
-## Assets
-
-The GLB is fetched over HTTP at runtime rather than embedded in the JavaScript bundle. The default resolution expects `models/brainthree20.glb` under the package's `assets/` directory. For custom hosting or a deployment `basePath`, pass an explicit base URL:
+Overlay coordinates are anatomical RAS millimetres: `x` right-positive, `y` anterior-positive, `z` superior-positive. The origin is the atlas anatomical bounding-box midpoint — a visualization origin, not MNI/scanner/AC-PC. Coordinates normally come from your acquisition or coregistration pipeline.
 
 ```ts
-plotCortical(el, {
-  atlas: 'brainthree20',
-  assets: { baseUrl: '/brain-assets/' },
+await plotBrain(container, {
+  assets,
+  systems: ['cortical'],
+  showScaffold: true,
+  eeg: {
+    electrodes: [
+      { name: 'Cz', position: [0, -10, 105], value: 1.4 },
+      { name: 'C3', position: [-52, -10, 86], value: -0.8 },
+      { name: 'C4', position: [52, -10, 86], value: 0.6 },
+    ],
+    radius: 2.5,
+  },
+  views: ['superior', 'left_lateral'],
 });
 ```
 
-That directory must contain `models/brainthree20.glb`.
-
-## Next steps
-
-- Full rendering options: [plotCortical](/docs/plots/core/cortical/)
-- Shared view/style options: [shared options](/docs/reference/options/)
-- Atlas structure and caveats: [Atlases & data](/docs/reference/atlases/)
-- Live examples: the [gallery](/gallery/)
+The container must be empty except for plot-owned nodes. Use a fixed pixel `size` for deterministic PNG output, or omit it for the default 300×250 pixels per view.

@@ -9,7 +9,7 @@ import {
 } from 'solid-js';
 import type { AssetSource, PlotHandle } from '@brain.three.js/core';
 
-export type BrainPlotKind = 'cortical';
+export type BrainPlotKind = 'brain';
 
 type PlotFn = (
   container: HTMLElement,
@@ -17,7 +17,7 @@ type PlotFn = (
 ) => Promise<PlotHandle>;
 
 const PLOT_FNS = {
-  cortical: 'plotCortical',
+  brain: 'plotBrain',
 } as const;
 
 /** value or reactive accessor — component props are passed as getters */
@@ -98,7 +98,7 @@ export function createBrainPlot(
     });
   });
 
-  const kind = createMemo(() => acc(opts.kind) ?? 'cortical');
+  const kind = createMemo(() => acc(opts.kind) ?? 'brain');
   const plotFn = createMemo<PlotFn | null>(() => {
     const m = mod();
     if (!m) return null;

@@ -1,13 +1,13 @@
 # @brain.three.js/react
 
-React bindings for [`@brain.three.js/core`](../core) — hooks and a thin host component for independent GLB brain atlas visualizations; all styling is yours.
+React bindings for [`@brain.three.js/core`](../core) — hooks and a thin host component for independent multimodal brain atlas visualizations; all styling is yours.
 
 ```tsx
 import { BrainPlot } from '@brain.three.js/react';
 
 <BrainPlot
-  kind="cortical"
-  options={{ atlas: 'brainthree20', data, cmap: 'coolwarm' }}
+  kind="brain"
+  options={{ atlas: 'brain', systems: ['cortical'], data, cmap: 'coolwarm' }}
   active={selected}
   fallback={<div>Rendering…</div>}
 />;
@@ -15,4 +15,4 @@ import { BrainPlot } from '@brain.three.js/react';
 
 `useBrainPlot({ kind, options, prepare, assets, active, onHandle })` returns `{ boxRef, containerRef, ready, error, visible }` for fully custom hosts.
 
-Asset base: pass `assets={{ baseUrl }}` — see `@brain.three.js/core` docs.
+Asset base: pass `assets={{ baseUrl }}` — see `@brain.three.js/core` docs. Multimodal overlay coordinates use anatomical RAS millimetres.

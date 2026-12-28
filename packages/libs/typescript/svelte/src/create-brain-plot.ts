@@ -1,7 +1,7 @@
 import { writable, type Readable, type Unsubscriber } from 'svelte/store';
 import type { AssetSource, PlotHandle } from '@brain.three.js/core';
 
-export type BrainPlotKind = 'cortical';
+export type BrainPlotKind = 'brain';
 
 type PlotFn = (
   container: HTMLElement,
@@ -9,7 +9,7 @@ type PlotFn = (
 ) => Promise<PlotHandle>;
 
 const PLOT_FNS = {
-  cortical: 'plotCortical',
+  brain: 'plotBrain',
 } as const;
 
 /** plain value or Svelte store — pass a store for reactive updates */
@@ -71,7 +71,7 @@ export function createBrainPlot(
   let destroyed = false;
   let lastKey: string | null = null;
 
-  let kindVal: BrainPlotKind = 'cortical';
+  let kindVal: BrainPlotKind = 'brain';
   let optionsVal: Record<string, unknown> = {};
   let assetsVal: AssetSource | undefined;
   let activeVal = false;
@@ -197,7 +197,7 @@ export function createBrainPlot(
   };
 
   watch(opts.kind, (v) => {
-    kindVal = v ?? 'cortical';
+    kindVal = v ?? 'brain';
   });
   watch(opts.options, (v) => {
     optionsVal = v ?? {};

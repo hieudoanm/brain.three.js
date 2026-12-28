@@ -14,10 +14,10 @@ vi.mock('@/components/molecules/BrainPlot', () => ({
 import HeroCorticalPlot from '../hero-cortical-plot';
 
 describe('HeroCorticalPlot', () => {
-  it('renders the independent cortical GLB atlas', () => {
+  it('renders the consolidated brain GLB atlas', () => {
     render(<HeroCorticalPlot />);
     const plot = screen.getByTestId('brainplot');
-    expect(plot.getAttribute('data-kind')).toBe('cortical');
-    expect(plot.getAttribute('data-atlas')).toBe('brainthree20');
+    expect(plot.getAttribute('data-kind')).toBe('brain');
+    expect(plot.getAttribute('data-atlas')).toBe('brain');
   });
 });

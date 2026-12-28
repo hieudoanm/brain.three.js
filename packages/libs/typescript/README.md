@@ -1,9 +1,11 @@
 # brain.three.js TypeScript libraries
 
-The `@brain.three.js/*` TypeScript packages render independent Blender-generated
-GLB brain atlases in the browser with three.js.
+The `@brain.three.js/*` TypeScript packages render the detailed
+reference-derived multimodal whole-brain `brain.glb` in the browser with
+three.js.
 
-- `core` — GLB atlas loading and `plotCortical` rendering.
+- `core` — dependency-free GLB loading and `plotBrain` rendering with anatomical
+  selection plus EEG/MEG/fMRI/fNIRS overlays.
 - `react` — React hook/component bindings.
 - `solid` — Solid primitive/component bindings.
 - `vue` — Vue composable/component bindings.

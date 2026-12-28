@@ -1,7 +1,7 @@
 {
   "name": "@brain.three.js/core",
   "version": "0.0.1",
-  "description": "Independent browser visualizations for Blender-generated brain atlases, rendered with three.js",
+  "description": "Browser visualizations of a detailed reference-derived multimodal brain GLB, rendered with three.js",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
@@ -15,7 +15,11 @@
     "brain",
     "visualization",
     "three.js",
-    "cortical-surface"
+    "gltf",
+    "eeg",
+    "meg",
+    "fmri",
+    "fnirs"
   ],
   "homepage": "https://github.com/hieudoanm/brain.three.js",
   "repository": {

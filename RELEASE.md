@@ -1,11 +1,12 @@
 # brain.three.js — latest build
 
-![brain.three.js — independent Three.js brain atlases](assets/branding/png/og.png)
+![brain.three.js — multimodal Three.js brain visualization](assets/branding/png/og.png)
 
-Independent browser visualizations for Blender-generated brain atlases, rendered
-with three.js. The active library centers on `plotCortical` and the
-self-contained `brainthree20.glb` cortical macro-atlas. Python utilities can
-load the same packaged `brainthree20.glb` artifact without runtime dependencies.
+Reference-derived browser visualizations of one detailed multimodal whole-brain
+GLB, rendered with three.js. The active library centers on `plotBrain`,
+anatomical-system selection, structure-wise scalar data, and EEG/MEG/fMRI/fNIRS
+overlays. Python utilities can load the same packaged `brain.glb` artifact
+without runtime dependencies.
 
 ### Download
 
@@ -39,27 +40,51 @@ peer dependency and should be installed by the application.
 
 ### Quick start
 
-```ts
-import { plotCortical } from '@brain.three.js/core';
+Copy `node_modules/@brain.three.js/core/assets/models/brain.glb` into your
+application's static assets as `brain-assets/models/brain.glb`, then:
 
-const handle = await plotCortical(document.getElementById('brain')!, {
-  atlas: 'brainthree20',
-  data: { L_sensorimotor: 0.8, R_sensorimotor: 0.4 },
+```ts
+import { plotBrain } from '@brain.three.js/core';
+
+const assets = { baseUrl: '/brain-assets/' };
+const handle = await plotBrain(document.getElementById('brain')!, {
+  atlas: 'brain',
+  assets,
+  systems: ['cortical'],
+  data: {
+    L_precentral_gyrus: 1.8,
+    R_precentral_gyrus: 1.2,
+  },
   cmap: 'coolwarm',
 });
 
-await handle.update({ data: newData });
+await handle.update({
+  showScaffold: true,
+  eeg: {
+    electrodes: [
+      { name: 'Cz', position: [0, 0, 103], value: 1.6 },
+      { name: 'C3', position: [-55, -5, 82], value: -1.1 },
+    ],
+  },
+});
 await handle.toPNG(); // PNG data URL
 handle.dispose();
 ```
 
-The core tarball ships `dist/` plus `assets/models/brainthree20.glb`. Serve the
-GLB as `models/brainthree20.glb` under one static base URL and pass
-`{ assets: { baseUrl } }` — see the
+The core tarball ships `dist/` plus `assets/models/brain.glb`. Serve the GLB as
+`models/brain.glb` under one static base URL and pass `{ assets: { baseUrl } }`
+— see the
 [assets guide](https://hieudoanm.github.io/brain.three.js/docs/guides/assets/).
 
-### Caveat
+### Attribution and caveat
 
-`brainthree20` is a procedural, stylized visualization atlas. It is not
-anatomically validated and must not be used for clinical or scientific
-anatomical claims.
+Package code is MIT licensed. The anatomical geometry is a CC-BY-4.0 modified
+derivative of Human Reference Atlas brain models by Kristen Browne and Heidi
+Schlehlein; see `DATA_LICENSES.md` in the core package for complete attribution
+and modification notes. Preserve that attribution when redistributing the GLB or
+derived visualizations.
+
+The atlas is reference-derived but not validated for clinical inference,
+individual-subject analysis, surgical planning, or spatially precise scientific
+claims. EEG/MEG/fMRI/fNIRS coordinates are user-supplied and must be
+coregistered into atlas-centered anatomical RAS millimetres.

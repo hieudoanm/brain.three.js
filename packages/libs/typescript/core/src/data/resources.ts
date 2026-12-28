@@ -1,13 +1,13 @@
 import { assetBase, type AssetSource } from './assets';
 import { availableColormaps } from '../color/colormaps';
 import {
-  GLB_CORTICAL_ATLAS_NAMES,
-  isGlbCorticalAtlas,
-  loadGlbCorticalAtlas,
+  GLB_BRAIN_ATLAS_NAMES,
+  isGlbBrainAtlas,
+  loadGlbBrainAtlas,
   type LutTable,
 } from './glb';
 
-export type ResourceCategory = 'cortical' | 'colormaps';
+export type ResourceCategory = 'brain' | 'colormaps';
 
 /** List independent resources understood by this build. */
 export async function getAvailableResources(
@@ -15,34 +15,34 @@ export async function getAvailableResources(
   _source: AssetSource = {}
 ): Promise<Record<string, string[]> | string[]> {
   const all: Record<string, string[]> = {
-    cortical: [...GLB_CORTICAL_ATLAS_NAMES].sort(),
+    brain: [...GLB_BRAIN_ATLAS_NAMES].sort(),
     colormaps: [...availableColormaps()].sort(),
   };
   if (category) return all[category] ?? [];
   return all;
 }
 
-/** Return region names in atlas array-data order. */
+/** Return anatomical region names in metadata array order. */
 export async function getAtlasRegions(
   atlas: string,
-  category: 'cortical' = 'cortical',
+  category: 'brain' = 'brain',
   source: AssetSource = {}
 ): Promise<string[]> {
-  if (category !== 'cortical' || !isGlbCorticalAtlas(atlas)) {
+  if (category !== 'brain' || !isGlbBrainAtlas(atlas)) {
     throw new Error(
-      `brain.three.js: unknown cortical atlas "${atlas}". ` +
-        `Available: ${GLB_CORTICAL_ATLAS_NAMES.join(', ')}`
+      `brain.three.js: unknown brain atlas "${atlas}". ` +
+        `Available: ${GLB_BRAIN_ATLAS_NAMES.join(', ')}`
     );
   }
-  const glb = await loadGlbCorticalAtlas(atlas, assetBase(source));
-  return [...glb.regions];
+  const glb = await loadGlbBrainAtlas(atlas, assetBase(source));
+  return [...glb.regionNames];
 }
 
-/** Fetch the embedded LUT for a GLB cortical atlas. */
+/** Fetch the embedded LUT for the consolidated brain atlas. */
 export async function fetchLut(
-  atlas = 'brainthree20',
+  atlas = 'brain',
   source: AssetSource = {}
 ): Promise<LutTable> {
-  const glb = await loadGlbCorticalAtlas(atlas, assetBase(source));
+  const glb = await loadGlbBrainAtlas(atlas, assetBase(source));
   return glb.lut;
 }

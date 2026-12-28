@@ -1,27 +1,21 @@
 import type { BrainPlotKind } from '@brain.three.js/react';
 export type PlotKind = BrainPlotKind;
 
-/**
- * Gallery entries for the independent brainthree20 GLB atlas. `id` is the
- * anchor (`/gallery/#<id>`) — keep it stable.
- */
+/** Gallery entries for the consolidated multimodal brain.glb atlas. */
 export interface GalleryEntry {
   id: string;
   kind: PlotKind;
   title: string;
-  /** one-line description shown under the title */
   blurb: string;
-  /** API call shown as a code chip */
   call: string;
   options?: Record<string, unknown>;
   prepare?: () => Promise<Record<string, unknown>>;
   tags: string[];
 }
 
-const ZOOM = 0.9;
+type V3 = [number, number, number];
 
-// mirror-symmetric orders: 'both'-side views (superior/inferior/posterior)
-// sit between the lateral pair; medial views flank their own lateral view
+const ZOOM = 0.9;
 const LATS = ['left_lateral', 'right_lateral'];
 const LATS_MED = [
   'left_lateral',
@@ -31,116 +25,272 @@ const LATS_MED = [
 ];
 const ALL_FOUR = ['left_lateral', 'superior', 'right_lateral', 'posterior'];
 
-/** deterministic stand-in for a full per-region array (20 brainthree20 regions) */
-const FULL_ARRAY: number[] = Array.from(
-  { length: 20 },
-  (_, i) => Math.sin(i * 1.7) * 1.5 + ((i * 37) % 11) / 10 - 0.5
-);
+const SCALP_CENTER: V3 = [0, -10, 5];
+const SCALP_RADII: V3 = [88, 108, 100];
 
-const SENSORIMOTOR_DATA = {
-  L_sensorimotor: 1.2,
-  R_sensorimotor: 0.8,
-  L_frontal_pole: -0.5,
+function scalpPoint(thetaDeg: number, phiDeg: number): V3 {
+  const theta = (thetaDeg * Math.PI) / 180;
+  const phi = (phiDeg * Math.PI) / 180;
+  return [
+    SCALP_RADII[0] * Math.sin(theta) * Math.cos(phi),
+    SCALP_CENTER[1] + SCALP_RADII[1] * Math.sin(theta) * Math.sin(phi),
+    SCALP_CENTER[2] + SCALP_RADII[2] * Math.cos(theta),
+  ];
+}
+
+function scalpNormal(position: V3): V3 {
+  const raw: V3 = [
+    position[0] / (SCALP_RADII[0] * SCALP_RADII[0]),
+    (position[1] - SCALP_CENTER[1]) / (SCALP_RADII[1] * SCALP_RADII[1]),
+    (position[2] - SCALP_CENTER[2]) / (SCALP_RADII[2] * SCALP_RADII[2]),
+  ];
+  const length = Math.hypot(raw[0], raw[1], raw[2]) || 1;
+  return [raw[0] / length, raw[1] / length, raw[2] / length];
+}
+
+const EEG_SPECS: Array<[string, number, number]> = [
+  ['Cz', 0, 0],
+  ['Fz', 32, 90],
+  ['Pz', 32, -90],
+  ['F3', 42, 125],
+  ['F4', 42, 55],
+  ['FC3', 54, 145],
+  ['FC4', 54, 35],
+  ['C3', 54, 180],
+  ['C4', 54, 0],
+  ['CP3', 58, -145],
+  ['CP4', 58, -35],
+  ['P3', 46, -125],
+  ['P4', 46, -55],
+  ['T7', 74, 180],
+  ['T8', 74, 0],
+  ['F7', 64, 145],
+  ['F8', 64, 35],
+  ['O1', 66, -135],
+  ['O2', 66, -45],
+];
+
+const EEG_ELECTRODES = EEG_SPECS.map(([name, theta, phi], index) => ({
+  name,
+  position: scalpPoint(theta, phi),
+  value: Math.sin(index * 0.73) * 2.4 + Math.cos(index * 0.31),
+}));
+
+const MEG_SENSORS = Array.from({ length: 48 }, (_, index) => {
+  const band = Math.floor(index / 12);
+  const slot = index % 12;
+  const theta = 22 + band * 17;
+  const phi = slot * 30 + (band % 2) * 15;
+  const position = scalpPoint(theta, phi);
+  return {
+    name: `M${index + 1}`,
+    position,
+    orientation: scalpNormal(position),
+    value: Math.sin(index * 0.41) * 1.8,
+  };
+});
+
+const FMRI_POINTS = Array.from({ length: 90 }, (_, index) => {
+  const angle = index * 2.399963229728653;
+  const radius = 2 + 14 * Math.sqrt((index % 30) / 30);
+  const center: V3 = [-36, -3, 43];
+  const position: V3 = [
+    center[0] + Math.cos(angle) * radius * 0.9,
+    center[1] + Math.sin(angle) * radius * 0.55,
+    center[2] + Math.sin(index * 0.67) * 7,
+  ];
+  return {
+    position,
+    value: 4.8 * Math.exp(-(radius * radius) / 180) + Math.sin(index) * 0.25,
+  };
+});
+
+const FNIRS_SOURCE_SPECS: Array<[string, number, number]> = [
+  ['S1', 40, 125],
+  ['S2', 48, 145],
+  ['S3', 55, 115],
+  ['S4', 63, 140],
+];
+const FNIRS_DETECTOR_SPECS: Array<[string, number, number]> = [
+  ['D1', 45, 105],
+  ['D2', 52, 130],
+  ['D3', 59, 155],
+  ['D4', 68, 120],
+];
+const FNIRS_SOURCES = FNIRS_SOURCE_SPECS.map(([name, theta, phi]) => ({
+  name,
+  position: scalpPoint(theta, phi),
+}));
+const FNIRS_DETECTORS = FNIRS_DETECTOR_SPECS.map(([name, theta, phi]) => ({
+  name,
+  position: scalpPoint(theta, phi),
+}));
+const FNIRS_CHANNELS = [
+  ['S1', 'D1', 1.8],
+  ['S1', 'D2', 1.1],
+  ['S2', 'D2', 2.6],
+  ['S2', 'D3', 0.8],
+  ['S3', 'D1', -0.6],
+  ['S3', 'D4', 1.5],
+  ['S4', 'D3', 2.1],
+  ['S4', 'D4', 0.4],
+].map(([source, detector, value]) => ({ source, detector, value }));
+
+const CORTICAL_DATA = {
+  L_precentral_gyrus: 1.8,
+  R_precentral_gyrus: 1.2,
+  L_postcentral_gyrus: 1.1,
+  L_superior_frontal_gyrus: -0.8,
+  R_superior_temporal_gyrus: 0.9,
+};
+
+const SUBCORTICAL_DATA = {
+  L_thalamus: 1.7,
+  R_thalamus: 1.4,
+  L_body_of_caudate: 1.1,
+  R_body_of_caudate: 0.7,
+  L_putamen: -0.9,
+  R_putamen: -0.7,
+  L_basilar_part_of_pons: 0.8,
+  R_basilar_part_of_pons: 0.8,
 };
 
 export const GALLERY_PLOTS: GalleryEntry[] = [
   {
-    id: 'cortical-atlas',
-    kind: 'cortical',
-    title: 'Cortical atlas — categorical',
+    id: 'whole-brain-atlas',
+    kind: 'brain',
+    title: 'Whole brain — 283 anatomical structures',
     blurb:
-      'One colour per region, no data — the independent Blender-generated brainthree20 GLB atlas on four views.',
-    call: 'plotCortical({ atlas: "brainthree20", views: ["left_lateral", "superior", "right_lateral", "posterior"] })',
-    options: { atlas: 'brainthree20', zoom: ZOOM, views: ALL_FOUR },
-    tags: ['brainthree20', 'GLB', '4 views'],
+      'Reference-derived cortical, subcortical, white-matter, ventricular, cerebellar, and brainstem meshes from one brain.glb.',
+    call: 'plotBrain({ atlas: "brain", views: ["left_lateral", "superior", "right_lateral", "posterior"] })',
+    options: { atlas: 'brain', zoom: ZOOM, views: ALL_FOUR },
+    tags: ['brain.glb', '283 structures', '4 views'],
   },
   {
-    id: 'cortical-sculpted',
-    kind: 'cortical',
-    title: 'Cortical — sculpted, partial dict',
-    blurb: 'Sparse region→value dict; unmapped regions stay gray (nanColor).',
-    call: 'plotCortical({ data: dmap, atlas: "brainthree20", cmap: "coolwarm", style: "sculpted" })',
+    id: 'cortical-region-data',
+    kind: 'brain',
+    title: 'Cortical regions — continuous data',
+    blurb:
+      'Region→value mapping on detailed reference-derived cortical gyri; unmapped structures stay neutral.',
+    call: 'plotBrain({ data: values, systems: ["cortical"], cmap: "coolwarm", style: "sculpted" })',
     options: {
-      data: SENSORIMOTOR_DATA,
-      atlas: 'brainthree20',
+      data: CORTICAL_DATA,
+      atlas: 'brain',
+      systems: ['cortical'],
       style: 'sculpted',
       cmap: 'coolwarm',
       zoom: ZOOM,
       views: LATS_MED,
     },
-    tags: ['brainthree20', 'sculpted', 'partial data'],
+    tags: ['cortical', 'region data', 'sculpted'],
   },
   {
-    id: 'cortical-matte-blur',
-    kind: 'cortical',
-    title: 'Cortical — matte + vertex blur',
+    id: 'subcortical-structures',
+    kind: 'brain',
+    title: 'Subcortical structures and brainstem',
     blurb:
-      'Full per-region array on the embedded cortical surfaces with gaussian-blurred vertices.',
-    call: 'plotCortical({ data: values, atlas: "brainthree20", cmap: "viridis", vminmax: [-2, 2], procVertices: "blur", style: "matte" })',
+      'Deep grey-matter nuclei, thalamus, and brainstem rendered without the occluding cortical mantle.',
+    call: 'plotBrain({ data: values, systems: ["subcortical", "thalamic", "brainstem"], cmap: "plasma" })',
     options: {
-      data: FULL_ARRAY,
-      atlas: 'brainthree20',
-      style: 'matte',
-      cmap: 'viridis',
-      vminmax: [-2, 2],
-      procVertices: 'blur',
-      zoom: ZOOM,
-      views: ALL_FOUR,
-    },
-    tags: ['brainthree20', 'blur', 'matte'],
-  },
-  {
-    id: 'cortical-contours',
-    kind: 'cortical',
-    title: 'Cortical — region contours',
-    blurb: 'Boundary tubes drawn along every region edge, flat style.',
-    call: 'plotCortical({ data: dmap, atlas: "brainthree20", cmap: "greys", contours: { color: "black", line_width: 0.6 }, style: "flat" })',
-    options: {
-      data: SENSORIMOTOR_DATA,
-      atlas: 'brainthree20',
-      style: 'flat',
-      cmap: 'greys',
-      contours: { color: 'black', line_width: 0.6 },
-      zoom: ZOOM,
-      views: LATS,
-    },
-    tags: ['brainthree20', 'flat', 'contours'],
-  },
-  {
-    id: 'cortical-contours-glossy',
-    kind: 'cortical',
-    title: 'Cortical — per-region contours',
-    blurb:
-      'Per-region border styling: red wide on sensorimotor cortex, white on the opposite hemisphere.',
-    call: 'plotCortical({ data: subset, atlas: "brainthree20", cmap: "plasma", contours: { L_sensorimotor: { color: "red" } }, style: "glossy" })',
-    options: {
-      data: SENSORIMOTOR_DATA,
-      atlas: 'brainthree20',
+      data: SUBCORTICAL_DATA,
+      atlas: 'brain',
+      systems: ['subcortical', 'thalamic', 'brainstem'],
       style: 'glossy',
       cmap: 'plasma',
-      contours: {
-        L_sensorimotor: { color: 'red', line_width: 2 },
-        R_sensorimotor: { color: 'white', line_width: 1.5 },
+      zoom: ZOOM,
+      views: ['left_lateral', 'anterior', 'superior'],
+    },
+    tags: ['subcortical', 'thalamus', 'brainstem'],
+  },
+  {
+    id: 'eeg-scalp-electrodes',
+    kind: 'brain',
+    title: 'EEG — scalp electrode values',
+    blurb:
+      'Electrode spheres in anatomical RAS millimetres over a translucent scalp scaffold and detailed cortical anatomy.',
+    call: 'plotBrain({ systems: ["cortical"], showScaffold: true, eeg: { electrodes, values } })',
+    options: {
+      atlas: 'brain',
+      systems: ['cortical'],
+      showScaffold: true,
+      scaffoldOpacity: 0.12,
+      eeg: { electrodes: EEG_ELECTRODES, radius: 2.6 },
+      cmap: 'coolwarm',
+      zoom: ZOOM,
+      views: ['left_lateral', 'superior', 'right_lateral'],
+    },
+    tags: ['EEG', 'electrodes', 'scalp'],
+  },
+  {
+    id: 'meg-sensor-orientations',
+    kind: 'brain',
+    title: 'MEG — sensor field and orientations',
+    blurb:
+      'Sensor positions with radial orientation lines, using the same anatomical coordinate frame as the brain atlas.',
+    call: 'plotBrain({ systems: ["cortical"], showScaffold: true, meg: { sensors, showOrientations: true } })',
+    options: {
+      atlas: 'brain',
+      systems: ['cortical'],
+      showScaffold: true,
+      scaffoldOpacity: 0.1,
+      meg: {
+        sensors: MEG_SENSORS,
+        radius: 1.8,
+        showOrientations: true,
+        orientationLength: 10,
       },
+      cmap: 'viridis',
+      zoom: ZOOM,
+      views: ['left_lateral', 'superior', 'posterior'],
+    },
+    tags: ['MEG', 'sensors', 'orientations'],
+  },
+  {
+    id: 'fmri-activation-points',
+    kind: 'brain',
+    title: 'fMRI — activation samples',
+    blurb:
+      'A statistical activation cloud in anatomical RAS millimetres projected over the precentral cortical surface.',
+    call: 'plotBrain({ systems: ["cortical"], fmri: { points, values, pointSize: 5 } })',
+    options: {
+      atlas: 'brain',
+      systems: ['cortical'],
+      fmri: {
+        points: FMRI_POINTS.map((point) => point.position),
+        values: FMRI_POINTS.map((point) => point.value),
+        pointSize: 5,
+        opacity: 0.9,
+      },
+      cmap: 'plasma',
       zoom: ZOOM,
       views: ['left_lateral', 'superior'],
     },
-    tags: ['brainthree20', 'glossy', 'contours'],
+    tags: ['fMRI', 'activation', 'RAS mm'],
   },
   {
-    id: 'cortical-sketch',
-    kind: 'cortical',
-    title: 'Cortical — sketch style',
-    blurb: 'Stipple-dot rendering, view-dependent point placement.',
-    call: 'plotCortical({ data: dmap, atlas: "brainthree20", style: "sketch", views: ["left_lateral", "superior", "right_lateral", "inferior"] })',
+    id: 'fnirs-channels',
+    kind: 'brain',
+    title: 'fNIRS — optodes and channels',
+    blurb:
+      'Source/detector optodes and channel tubes on the scalp scaffold, coloured by haemodynamic or statistical values.',
+    call: 'plotBrain({ systems: ["cortical"], showScaffold: true, fnirs: { sources, detectors, channels } })',
     options: {
-      data: SENSORIMOTOR_DATA,
-      atlas: 'brainthree20',
-      style: 'sketch',
+      atlas: 'brain',
+      systems: ['cortical'],
+      showScaffold: true,
+      scaffoldOpacity: 0.14,
+      fnirs: {
+        sources: FNIRS_SOURCES,
+        detectors: FNIRS_DETECTORS,
+        channels: FNIRS_CHANNELS,
+        optodeRadius: 2.4,
+        channelRadius: 1.4,
+      },
+      cmap: 'coolwarm',
       zoom: ZOOM,
-      views: ['left_lateral', 'superior', 'right_lateral', 'inferior'],
+      views: LATS,
     },
-    tags: ['brainthree20', 'sketch', '4 views'],
+    tags: ['fNIRS', 'optodes', 'channels'],
   },
 ];
 

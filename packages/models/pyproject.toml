@@ -2,7 +2,7 @@
 name = "brainthree-models"
 version = "0.0.1"
 description = "Python-only generation and validation tooling for brain.three.js shared atlas models"
-requires-python = "==3.15.3"
+requires-python = ">=3.10"
 dependencies = []
 
 [tool.uv]

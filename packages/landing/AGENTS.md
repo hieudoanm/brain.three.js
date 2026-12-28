@@ -17,18 +17,24 @@ pnpm run test     # vitest
 
 - `src/app/layout.tsx` — metadata, fonts, and the global `Navbar`/`Footer` (all content passed as props).
 - `src/app/page.tsx` — home page: hero + live `BrainPlot` embeds + features.
-- `src/app/gallery/` — `/gallery` vertical showcase of the active cortical workflows. Entries are static cortical configurations or deterministic synthetic region data. `page.tsx` holds metadata only; `gallery-client.tsx` is the client component — required because entries carry `prepare` functions that can't cross the server→client boundary.
+- `src/app/gallery/` — `/gallery` selectable showcase of seven active brain workflows: whole anatomy, region data, subcortical anatomy, and EEG/MEG/fMRI/fNIRS overlays. Entries are static deterministic configurations. `page.tsx` holds metadata only; `gallery-client.tsx` is the client component — required because entries carry `prepare` functions that can't cross the server→client boundary.
 - `src/components/molecules/` — shared components (`Navbar`, `Hero`, `Features`, `CTA`, `Footer`, `SectionHead`, `Terminal`, `ThemeToggle`). These files are **byte-identical across all `hieudoanm/*/packages/landing` repos** (only the theme names in `ThemeToggle` differ per repo) — do not fork them; pass content via props instead. `BrainPlot` is repo-specific (wraps `@brain.three.js/react`/`@brain.three.js/core`).
-- `src/lib/demo-plots.ts` — gallery entries (`GALLERY_PLOTS`): `kind` is currently `cortical`, `options` are static or deterministic region data.
+- `src/lib/demo-plots.ts` — gallery entries (`GALLERY_PLOTS`): `kind` is `brain`; `options` are static deterministic anatomy/overlay configurations.
 - `src/components/molecules/BrainPlot.tsx` — generic plot host: `kind` → dynamic `import('@brain.three.js/core')`, lazy-mounts via IntersectionObserver (WebGL context cap), merged `assets.baseUrl`, error state.
 - `src/lib/site.ts` — `moduleAssetBase()` (`<basePath>/assets/`).
-- `scripts/sync-assets.mjs` — copies `packages/models/atlases/*.glb` into `public/assets/models/` as part of `dev`/`build` (generated output is gitignored).
+- `scripts/sync-assets.mjs` — copies exactly `packages/models/atlases/brain.glb` into `public/assets/models/` as part of `dev`/`build` (generated output is gitignored).
 - `src/app/globals.css` — Tailwind v4 imports + the custom DaisyUI `brainthree` light/dark themes.
 - `public/` — `favicon.*`, `logo.svg`, `og.*`, `robots.txt`, `llms.txt`, `humans.txt`, plus generated `assets/` (GLB module assets, synced).
 - `docs/` — markdown documentation for the library, rendered by `src/app/docs/` (marked → HTML, `[[...slug]]` catch-all). Add a `.md` file and a `DOCS_NAV` entry in `src/app/docs/nav.ts` to publish a page; internal links are auto-prefixed with the production `basePath`.
 
 ## Conventions
 
+- `brain.glb` is the only active atlas. Do not reintroduce `brainthree20`,
+  `brainthree141`, `plotCortical`, or cortical-only gallery/docs entries.
+- Overlay examples use anatomical RAS millimetres and must be labelled as
+  illustrative unless they come from a real coregistered acquisition.
+- Preserve the Human Reference Atlas CC-BY-4.0 attribution shown in the footer
+  and linked documentation.
 - Keep `output: "export"` in `next.config.ts` — the site must build to static HTML in `out/`; no server features or API routes.
 - `basePath`/`assetPrefix` are `/brain.three.js` in production builds; `next/link` and metadata handle it automatically. Raw asset URLs must go through `moduleAssetBase()` (`src/lib/site.ts`) so they pick up the basePath.
 - Themes are `data-theme="brainthree-light"`/`"brainthree-dark"` on `<html>`; the init script in `layout.tsx` must stay in sync with `ThemeToggle`'s storage key (`brainthree-theme`) and theme names.

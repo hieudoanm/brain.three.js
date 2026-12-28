@@ -1,18 +1,22 @@
-"""Small dependency-free surface renderer used by the Python examples."""
+"""Small dependency-free point-surface renderer used by the Python examples.
+
+The renderer intentionally favors readability over realism. It uses the dense
+vertices of the reference-derived meshes as a depth-sorted point surface rather
+than rasterizing all 665k triangles in pure Python.
+"""
 
 from __future__ import annotations
 
 import math
 import struct
 import zlib
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Iterable, Mapping, Sequence
 
-from brainthree import CorticalAtlas, HemisphereMesh
+from brainthree import BrainAtlas, BrainMesh
 
-CELL_W = 400
-CELL_H = 320
+CELL_W = 320
+CELL_H = 260
 
 VIEW_CONFIGS = {
     "left_lateral": ((-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "L"),
@@ -25,14 +29,6 @@ VIEW_CONFIGS = {
     "posterior": ((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), "both"),
 }
 
-NAMED_COLORS = {
-    "black": (0.0, 0.0, 0.0),
-    "white": (1.0, 1.0, 1.0),
-    "red": (0.86, 0.08, 0.08),
-    "gray": (0.5, 0.5, 0.5),
-    "grey": (0.5, 0.5, 0.5),
-}
-
 COLORMAPS = {
     "coolwarm": [
         (0x3B / 255, 0x4C / 255, 0xC0 / 255),
@@ -43,64 +39,40 @@ COLORMAPS = {
     ],
     "viridis": [
         (0x44 / 255, 0x01 / 255, 0x54 / 255),
-        (0x48 / 255, 0x28 / 255, 0x78 / 255),
-        (0x3F / 255, 0x47 / 255, 0x88 / 255),
         (0x31 / 255, 0x68 / 255, 0x8E / 255),
-        (0x26 / 255, 0x82 / 255, 0x8E / 255),
         (0x1F / 255, 0x9E / 255, 0x89 / 255),
-        (0x35 / 255, 0xB7 / 255, 0x79 / 255),
         (0x6E / 255, 0xCE / 255, 0x58 / 255),
-        (0xB5 / 255, 0xDE / 255, 0x2B / 255),
         (0xFD / 255, 0xE7 / 255, 0x25 / 255),
     ],
     "plasma": [
         (0x0D / 255, 0x08 / 255, 0x87 / 255),
-        (0x46 / 255, 0x03 / 255, 0x9F / 255),
-        (0x56 / 255, 0x01 / 255, 0xA4 / 255),
         (0x6A / 255, 0x00 / 255, 0xA8 / 255),
-        (0x8F / 255, 0x0D / 255, 0xA4 / 255),
-        (0xB1 / 255, 0x2A / 255, 0x90 / 255),
         (0xCC / 255, 0x47 / 255, 0x78 / 255),
-        (0xE1 / 255, 0x64 / 255, 0x62 / 255),
         (0xF2 / 255, 0x84 / 255, 0x4B / 255),
-        (0xFC / 255, 0xA6 / 255, 0x36 / 255),
         (0xFC / 255, 0xCE / 255, 0x25 / 255),
     ],
-    "greys": [
-        (1.0, 1.0, 1.0),
-        (0xF0 / 255, 0xF0 / 255, 0xF0 / 255),
-        (0xBD / 255, 0xBD / 255, 0xBD / 255),
-        (0x63 / 255, 0x63 / 255, 0x63 / 255),
-        (0.0, 0.0, 0.0),
-    ],
-    "gray": [(0.0, 0.0, 0.0), (1.0, 1.0, 1.0)],
-    "grey": [(0.0, 0.0, 0.0), (1.0, 1.0, 1.0)],
 }
 
-STYLE_SHADING = {
-    "default": (0.58, 0.42, 1.0),
-    "matte": (0.74, 0.26, 0.7),
-    "flat": (1.0, 0.0, 0.0),
-    "glossy": (0.42, 0.58, 1.8),
-    "sculpted": (0.34, 0.66, 1.4),
-    "sketch": (1.0, 0.0, 0.0),
+NAMED = {
+    "red": (0.84, 0.10, 0.10),
+    "blue": (0.08, 0.35, 0.78),
+    "purple": (0.55, 0.18, 0.75),
+    "green": (0.12, 0.62, 0.32),
+    "orange": (0.95, 0.45, 0.08),
+    "white": (1.0, 1.0, 1.0),
+    "black": (0.0, 0.0, 0.0),
 }
 
 
-@dataclass(frozen=True)
-class PreparedMesh:
-    hemisphere: str
-    vertices: tuple[tuple[float, float, float], ...]
-    faces: tuple[tuple[int, int, int], ...]
-    labels: tuple[int, ...]
-    normals: tuple[tuple[float, float, float], ...]
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
-def _sub(a, b):
+def sub(a, b):
     return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 
-def _cross(a, b):
+def cross(a, b):
     return (
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -108,70 +80,54 @@ def _cross(a, b):
     )
 
 
-def _dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def _norm(v):
-    length = math.sqrt(_dot(v, v))
-    if length == 0:
-        return (0.0, 0.0, 0.0)
+def norm(v):
+    length = math.sqrt(dot(v, v))
+    if length < 1e-12:
+        return (0.0, 0.0, 1.0)
     return (v[0] / length, v[1] / length, v[2] / length)
 
 
-def _add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def _mul(v, scalar):
-    return (v[0] * scalar, v[1] * scalar, v[2] * scalar)
-
-
-def prepare_mesh(mesh: HemisphereMesh) -> PreparedMesh:
-    p = mesh.positions
-    vertices = tuple(
-        (float(p[i]), float(p[i + 1]), float(p[i + 2]))
-        for i in range(0, len(p), 3)
-    )
-    f = mesh.faces
-    faces = tuple(
-        (int(f[i]), int(f[i + 1]), int(f[i + 2])) for i in range(0, len(f), 3)
-    )
-    normals = []
-    for ia, ib, ic in faces:
-        normals.append(
-            _norm(_cross(_sub(vertices[ib], vertices[ia]), _sub(vertices[ic], vertices[ia])))
-        )
-    return PreparedMesh(
-        hemisphere=mesh.hemisphere,
-        vertices=vertices,
-        faces=faces,
-        labels=mesh.labels,
-        normals=tuple(normals),
-    )
-
-
-def parse_color(value) -> tuple[float, float, float]:
+def parse_color(value):
     if isinstance(value, str):
         key = value.lower()
-        if key in NAMED_COLORS:
-            return NAMED_COLORS[key]
+        if key in NAMED:
+            return NAMED[key]
         if key.startswith("#") and len(key) == 7:
             return tuple(int(key[i : i + 2], 16) / 255.0 for i in (1, 3, 5))
-        raise ValueError(f"unsupported colour {value!r}")
+        raise ValueError(f"unsupported color {value!r}")
     return tuple(float(v) for v in value[:3])
 
 
-def colormap(name: str, t: float) -> tuple[float, float, float]:
+def colormap(name: str, t: float):
     stops = COLORMAPS.get(name, COLORMAPS["viridis"])
     t = min(1.0, max(0.0, t))
-    if len(stops) == 1:
-        return stops[0]
     scaled = t * (len(stops) - 1)
     index = min(len(stops) - 2, int(scaled))
     frac = scaled - index
     a, b = stops[index], stops[index + 1]
-    return tuple(a[channel] * (1.0 - frac) + b[channel] * frac for channel in range(3))
+    return tuple(a[c] * (1.0 - frac) + b[c] * frac for c in range(3))
+
+
+def write_png(path: str | Path, width: int, height: int, pixels: bytearray) -> None:
+    def chunk(tag: bytes, payload: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(payload))
+            + tag
+            + payload
+            + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+        )
+
+    stride = width * 4
+    payload = b"".join(
+        b"\x00" + bytes(pixels[y * stride : (y + 1) * stride]) for y in range(height)
+    )
+    data = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(payload, 6))
+        + chunk(b"IEND", b"")
+    )
+    Path(path).write_bytes(data)
 
 
 def resolve_layout(count: int) -> tuple[int, int]:
@@ -184,478 +140,323 @@ def resolve_layout(count: int) -> tuple[int, int]:
     return (math.ceil(count / 4), 4)
 
 
-def values_by_region(atlas: CorticalAtlas, data) -> dict[int, float]:
+def select_structures(
+    atlas: BrainAtlas,
+    *,
+    systems: Iterable[str] | None = None,
+    structures: Iterable[str] | None = None,
+) -> list[BrainMesh]:
+    if structures is not None:
+        wanted = set(structures)
+        missing = wanted.difference(atlas.structures_by_name)
+        if missing:
+            raise ValueError(f"unknown structures: {sorted(missing)}")
+        return [mesh for mesh in atlas.structures if mesh.name in wanted]
+    if systems is not None:
+        wanted_systems = set(systems)
+        return [mesh for mesh in atlas.structures if mesh.system in wanted_systems]
+    return list(atlas.structures)
+
+
+def values_by_region(atlas: BrainAtlas, data) -> dict[str, float]:
+    if data is None:
+        return {}
     if isinstance(data, Mapping):
-        return {
-            region.id: float(data[region.name]) if region.name in data else math.nan
-            for region in atlas.regions
-        }
+        return {str(key): float(value) for key, value in data.items()}
     values = list(data)
     return {
-        region.id: float(values[index]) if index < len(values) else math.nan
-        for index, region in enumerate(atlas.regions)
+        name: float(values[index]) if index < len(values) else math.nan
+        for index, name in enumerate(atlas.region_names)
     }
 
 
-def blur_values(mesh: PreparedMesh, values: Sequence[float], iterations: int = 4):
-    neighbors = [set() for _ in mesh.vertices]
-    for ia, ib, ic in mesh.faces:
-        neighbors[ia].update((ib, ic))
-        neighbors[ib].update((ia, ic))
-        neighbors[ic].update((ia, ib))
-    current = list(values)
-    for _ in range(iterations):
-        updated = []
-        for index, value in enumerate(current):
-            valid = [current[n] for n in neighbors[index] if math.isfinite(current[n])]
-            if not math.isfinite(value) or not valid:
-                updated.append(value)
-            else:
-                updated.append((value + sum(valid)) / (len(valid) + 1))
-        current = updated
-    return current
+def scalar_range(values: Iterable[float], explicit=None) -> tuple[float, float]:
+    finite = [value for value in values if math.isfinite(value)]
+    lo = min(finite) if finite else 0.0
+    hi = max(finite) if finite else 1.0
+    if explicit:
+        lo = lo if explicit[0] is None else float(explicit[0])
+        hi = hi if explicit[1] is None else float(explicit[1])
+    return lo, hi
 
 
-def vertex_colors(
-    atlas: CorticalAtlas,
-    mesh: PreparedMesh,
-    data_values: dict[int, float] | None,
-    *,
-    cmap: str,
-    vmin: float,
-    vmax: float,
-    nan_color,
-):
-    region_colors = {region.id: region.color for region in atlas.regions}
-    fallback = parse_color(nan_color)
-    colors = []
-    if data_values is None:
-        for label in mesh.labels:
-            colors.append(region_colors.get(label, fallback))
-        return colors, None
-
-    values = [data_values.get(label, math.nan) for label in mesh.labels]
-    span = vmax - vmin
-    for value in values:
-        if not math.isfinite(value) or span == 0:
-            colors.append(fallback)
-        else:
-            colors.append(colormap(cmap, (value - vmin) / span))
-    return colors, values
+def color_for_value(value: float, vmin: float, vmax: float, cmap: str, fallback):
+    if not math.isfinite(value) or vmax == vmin:
+        return fallback
+    return colormap(cmap, (value - vmin) / (vmax - vmin))
 
 
-def write_png(path: str | Path, width: int, height: int, pixels: bytearray) -> None:
-    def chunk(tag: bytes, payload: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(payload))
-            + tag
-            + payload
-            + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
-        )
-
-    rows = []
-    stride = width * 4
-    for y in range(height):
-        rows.append(b"\x00" + bytes(pixels[y * stride : (y + 1) * stride]))
-    payload = b"".join(rows)
-    data = (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk("IHDR".encode(), struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
-        + chunk("IDAT".encode(), zlib.compress(payload, 6))
-        + chunk("IEND".encode(), b"")
-    )
-    Path(path).write_bytes(data)
-
-
-def _affine_gradient(x0, y0, x1, y1, x2, y2, v0, v1, v2, det):
-    return (
-        ((v1 - v0) * (y2 - y0) - (v2 - v0) * (y1 - y0)) / det,
-        ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / det,
-    )
-
-
-def _set_pixel(pixels: bytearray, width: int, x: int, y: int, rgb, alpha: float = 1.0):
+def _blend(pixels: bytearray, width: int, x: int, y: int, color, alpha: float):
     offset = (y * width + x) * 4
-    if alpha >= 1.0:
-        pixels[offset] = int(rgb[0])
-        pixels[offset + 1] = int(rgb[1])
-        pixels[offset + 2] = int(rgb[2])
-        pixels[offset + 3] = 255
-    else:
-        inv = 1.0 - alpha
-        pixels[offset] = int(pixels[offset] * inv + rgb[0] * alpha)
-        pixels[offset + 1] = int(pixels[offset + 1] * inv + rgb[1] * alpha)
-        pixels[offset + 2] = int(pixels[offset + 2] * inv + rgb[2] * alpha)
-        pixels[offset + 3] = 255
+    inv = 1.0 - alpha
+    pixels[offset] = int(pixels[offset] * inv + color[0] * 255.0 * alpha)
+    pixels[offset + 1] = int(pixels[offset + 1] * inv + color[1] * 255.0 * alpha)
+    pixels[offset + 2] = int(pixels[offset + 2] * inv + color[2] * 255.0 * alpha)
+    pixels[offset + 3] = 255
 
 
-def _camera_frame(meshes, view_name: str, zoom: float, aspect: float):
-    direction, up, _side = VIEW_CONFIGS[view_name]
-    zaxis = _norm(direction)
-    xaxis = _norm(_cross(up, zaxis))
-    yaxis = _cross(zaxis, xaxis)
-
-    mins = [math.inf, math.inf, math.inf]
-    maxs = [-math.inf, -math.inf, -math.inf]
-    for mesh in meshes:
-        for vertex in mesh.vertices:
-            for axis in range(3):
-                mins[axis] = min(mins[axis], vertex[axis])
-                maxs[axis] = max(maxs[axis], vertex[axis])
-    center = tuple((mins[i] + maxs[i]) / 2.0 for i in range(3))
-
-    xmin = ymin = math.inf
-    xmax = ymax = -math.inf
-    for bits in range(8):
-        point = tuple(maxs[i] if bits & (1 << i) else mins[i] for i in range(3))
-        rel = _sub(point, center)
-        x = _dot(rel, xaxis)
-        y = _dot(rel, yaxis)
-        xmin = min(xmin, x)
-        xmax = max(xmax, x)
-        ymin = min(ymin, y)
-        ymax = max(ymax, y)
-
-    half_w = (xmax - xmin) * 0.52 / zoom
-    half_h = (ymax - ymin) * 0.52 / zoom
-    if half_w / half_h > aspect:
-        half_h = half_w / aspect
-    else:
-        half_w = half_h * aspect
-    return center, xaxis, yaxis, zaxis, half_w, half_h
-
-
-def _project_vertices(mesh, center, xaxis, yaxis, zaxis, half_w, half_h, left, top, cell_w, cell_h):
-    projected = []
-    cx = left + cell_w / 2.0
-    cy = top + cell_h / 2.0
-    for vertex in mesh.vertices:
-        rel = _sub(vertex, center)
-        x = _dot(rel, xaxis)
-        y = _dot(rel, yaxis)
-        z = _dot(rel, zaxis)
-        projected.append(
-            (
-                cx + (x / half_w) * (cell_w / 2.0),
-                cy - (y / half_h) * (cell_h / 2.0),
-                z,
-            )
-        )
-    return projected
-
-
-def _raster_mesh(
-    mesh: PreparedMesh,
-    projected,
-    colors,
+def _disc(
     pixels: bytearray,
-    zbuffer,
+    zbuffer: list[float],
     width: int,
     height: int,
-    xaxis,
-    yaxis,
-    zaxis,
-    style: str,
-    clip_left: int,
-    clip_top: int,
-    clip_right: int,
-    clip_bottom: int,
+    x: float,
+    y: float,
+    z: float,
+    color,
+    radius: int,
+    alpha: float,
+    *,
+    depth_test: bool = True,
 ):
-    ambient, diffuse, power = STYLE_SHADING.get(style, STYLE_SHADING["default"])
-    light_camera = _norm((-0.38, 0.42, 0.82))
-    light_world = _norm(
-        _add(
-            _add(_mul(xaxis, light_camera[0]), _mul(yaxis, light_camera[1])),
-            _mul(zaxis, light_camera[2]),
-        )
-    )
-
-    for face_index, (ia, ib, ic) in enumerate(mesh.faces):
-        x0, y0, z0 = projected[ia]
-        x1, y1, z1 = projected[ib]
-        x2, y2, z2 = projected[ic]
-        minx = max(clip_left, int(math.floor(min(x0, x1, x2))))
-        maxx = min(clip_right - 1, int(math.ceil(max(x0, x1, x2))))
-        miny = max(clip_top, int(math.floor(min(y0, y1, y2))))
-        maxy = min(clip_bottom - 1, int(math.ceil(max(y0, y1, y2))))
-        if minx > maxx or miny > maxy:
-            continue
-
-        det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
-        if abs(det) < 1e-9:
-            continue
-
-        normal = mesh.normals[face_index]
-        incidence = abs(_dot(normal, light_world))
-        facing = abs(_dot(normal, zaxis))
-        shade = ambient + diffuse * (incidence**power)
-        if style in {"glossy", "sculpted"}:
-            shade += 0.16 * (facing**8)
-        shade = min(1.25, shade)
-
-        c0 = colors[ia]
-        c1 = colors[ib]
-        c2 = colors[ic]
-        dzdx, dzdy = _affine_gradient(x0, y0, x1, y1, x2, y2, z0, z1, z2, det)
-        drdx, drdy = _affine_gradient(x0, y0, x1, y1, x2, y2, c0[0], c1[0], c2[0], det)
-        dgdx, dgdy = _affine_gradient(x0, y0, x1, y1, x2, y2, c0[1], c1[1], c2[1], det)
-        dbdx, dbdy = _affine_gradient(x0, y0, x1, y1, x2, y2, c0[2], c1[2], c2[2], det)
-
-        a0 = y2 - y1
-        b0 = -(x2 - x1)
-        k0 = -x1 * a0 - y1 * b0
-        a1 = y0 - y2
-        b1 = -(x0 - x2)
-        k1 = -x2 * a1 - y2 * b1
-        a2 = y1 - y0
-        b2 = -(x1 - x0)
-        k2 = -x0 * a2 - y0 * b2
-        orientation = a0 * x0 + b0 * y0 + k0
-        positive = orientation >= 0
-
-        for pyi in range(miny, maxy + 1):
-            py = pyi + 0.5
-            row = pyi * width
-            px0 = minx + 0.5
-            zbase = z0 + dzdx * (px0 - x0) + dzdy * (py - y0)
-            rbase = c0[0] + drdx * (px0 - x0) + drdy * (py - y0)
-            gbase = c0[1] + dgdx * (px0 - x0) + dgdy * (py - y0)
-            bbase = c0[2] + dbdx * (px0 - x0) + dbdy * (py - y0)
-            for pxi in range(minx, maxx + 1):
-                px = pxi + 0.5
-                w0 = a0 * px + b0 * py + k0
-                w1 = a1 * px + b1 * py + k1
-                w2 = a2 * px + b2 * py + k2
-                inside = (w0 >= 0 and w1 >= 0 and w2 >= 0) if positive else (w0 <= 0 and w1 <= 0 and w2 <= 0)
-                if inside:
-                    z = zbase
-                    index = row + pxi
-                    if z > zbuffer[index]:
-                        zbuffer[index] = z
-                        r = min(255.0, max(0.0, rbase * 255.0 * shade))
-                        g = min(255.0, max(0.0, gbase * 255.0 * shade))
-                        b = min(255.0, max(0.0, bbase * 255.0 * shade))
-                        _set_pixel(pixels, width, pxi, pyi, (r, g, b))
-                zbase += dzdx
-                rbase += drdx
-                gbase += dgdx
-                bbase += dbdx
-
-
-def _normalize_contours(contours, atlas):
-    if not contours:
-        return []
-    if contours is True:
-        return [(None, (0.0, 0.0, 0.0), 1.4)]
-    groups = []
-    for key, style in contours.items():
-        if key == "*":
-            selected = None
-        else:
-            selected = {region.id for region in atlas.regions if region.name == key}
-            if not selected:
+    xi = int(round(x))
+    yi = int(round(y))
+    if xi < 0 or xi >= width or yi < 0 or yi >= height:
+        return
+    for oy in range(-radius, radius + 1):
+        for ox in range(-radius, radius + 1):
+            if ox * ox + oy * oy > radius * radius + 0.5:
                 continue
-        groups.append((selected, parse_color(style.get("color", "black")), float(style.get("line_width", 1.0))))
-    return groups
+            xx = xi + ox
+            yy = yi + oy
+            if xx < 0 or xx >= width or yy < 0 or yy >= height:
+                continue
+            index = yy * width + xx
+            if depth_test and z < zbuffer[index]:
+                continue
+            zbuffer[index] = max(zbuffer[index], z) if depth_test else zbuffer[index]
+            _blend(pixels, width, xx, yy, color, alpha)
 
 
-def _draw_line(pixels, zbuffer, width, height, p0, p1, color, thickness, clip):
-    left, top, right, bottom = clip
-    dx = p1[0] - p0[0]
-    dy = p1[1] - p0[1]
-    steps = max(1, int(math.ceil(max(abs(dx), abs(dy)) * 1.5)))
-    radius = max(0, int(round(thickness / 2.0)))
-    rgb = tuple(channel * 255.0 for channel in color)
+def _line(
+    pixels: bytearray,
+    width: int,
+    height: int,
+    a,
+    b,
+    color,
+    radius: int = 1,
+    alpha: float = 1.0,
+):
+    dx = b[0] - a[0]
+    dy = b[1] - a[1]
+    steps = max(1, int(math.ceil(max(abs(dx), abs(dy)) * 1.4)))
     for step in range(steps + 1):
         t = step / steps
-        x = p0[0] + dx * t
-        y = p0[1] + dy * t
-        z = p0[2] + (p1[2] - p0[2]) * t + 0.12
+        x = a[0] + dx * t
+        y = a[1] + dy * t
         xi = int(round(x))
         yi = int(round(y))
         for oy in range(-radius, radius + 1):
             for ox in range(-radius, radius + 1):
                 xx = xi + ox
                 yy = yi + oy
-                if xx < left or xx >= right or yy < top or yy >= bottom or xx < 0 or yy < 0 or xx >= width or yy >= height:
-                    continue
-                index = yy * width + xx
-                if z >= zbuffer[index] - 0.03:
-                    _set_pixel(pixels, width, xx, yy, rgb, 0.92)
+                if 0 <= xx < width and 0 <= yy < height:
+                    _blend(pixels, width, xx, yy, color, alpha)
 
 
-def _draw_contours(mesh, projected, groups, pixels, zbuffer, width, height, clip):
-    if not groups:
-        return
-    edges = set()
-    for ia, ib, ic in mesh.faces:
-        for a, b in ((ia, ib), (ib, ic), (ic, ia)):
-            if mesh.labels[a] == mesh.labels[b]:
-                continue
-            edges.add((a, b) if a < b else (b, a))
-    for selected, color, line_width in groups:
-        for a, b in edges:
-            if selected is not None and mesh.labels[a] not in selected and mesh.labels[b] not in selected:
-                continue
-            _draw_line(
-                pixels,
-                zbuffer,
-                width,
-                height,
-                projected[a],
-                projected[b],
-                color,
-                line_width,
-                clip,
-            )
+class Camera:
+    def __init__(self, points: Sequence[Sequence[float]], view: str, zoom: float, aspect: float):
+        direction, up, _side = VIEW_CONFIGS[view]
+        self.zaxis = norm(direction)
+        self.xaxis = norm(cross(up, self.zaxis))
+        self.yaxis = cross(self.zaxis, self.xaxis)
+        mins = [min(p[i] for p in points) for i in range(3)]
+        maxs = [max(p[i] for p in points) for i in range(3)]
+        self.center = tuple((mins[i] + maxs[i]) / 2.0 for i in range(3))
+        xs = []
+        ys = []
+        for point in points:
+            rel = sub(point, self.center)
+            xs.append(dot(rel, self.xaxis))
+            ys.append(dot(rel, self.yaxis))
+        self.half_w = (max(xs) - min(xs)) * 0.54 / zoom
+        self.half_h = (max(ys) - min(ys)) * 0.54 / zoom
+        if self.half_w / self.half_h > aspect:
+            self.half_h = self.half_w / aspect
+        else:
+            self.half_w = self.half_h * aspect
+
+    def project(self, point):
+        rel = sub(point, self.center)
+        return (dot(rel, self.xaxis), dot(rel, self.yaxis), dot(rel, self.zaxis))
+
+    def screen(self, point, left: int, top: int, cell_w: int, cell_h: int):
+        x, y, z = self.project(point)
+        return (
+            left + cell_w / 2.0 + (x / self.half_w) * (cell_w / 2.0),
+            top + cell_h / 2.0 - (y / self.half_h) * (cell_h / 2.0),
+            z,
+        )
 
 
-def _draw_stipple(projected, pixels, zbuffer, width, height, clip, view_index):
-    left, top, right, bottom = clip
-    for index, (x, y, z) in enumerate(projected):
-        marker = ((index * 73856093) ^ (view_index * 19349663)) & 1023
-        if marker >= 48:
-            continue
-        xi = int(round(x))
-        yi = int(round(y))
-        if xi < left or xi >= right or yi < top or yi >= bottom:
-            continue
-        pixel_index = yi * width + xi
-        if z + 0.1 >= zbuffer[pixel_index]:
-            _set_pixel(pixels, width, xi, yi, (20.0, 20.0, 20.0), 0.28)
+def mesh_vertices(mesh: BrainMesh):
+    p = mesh.positions
+    for index in range(0, len(p), 3):
+        yield (p[index], p[index + 1], p[index + 2])
 
 
-def render_plot(
-    atlas: CorticalAtlas,
-    meshes: Mapping[str, PreparedMesh],
+def draw_marker(projected, pixels, width, height, color, radius=3, alpha=1.0):
+    dummy_z = [1e30] * (width * height)
+    _disc(pixels, dummy_z, width, height, projected[0], projected[1], 0.0, color, radius, alpha, depth_test=False)
+
+
+def render_brain_plot(
+    atlas: BrainAtlas,
     output: str | Path,
     *,
+    systems: Iterable[str] | None = None,
+    structures: Iterable[str] | None = None,
     data=None,
-    views=("left_lateral", "superior", "right_lateral", "posterior"),
-    cmap="viridis",
+    views=("left_lateral", "superior", "right_lateral"),
+    cmap="coolwarm",
     vminmax=None,
-    nan_color=(0.82, 0.82, 0.82),
-    style="default",
-    zoom=0.9,
-    blur: int = 0,
-    contours=None,
+    nan_color=(0.70, 0.70, 0.70),
+    zoom=1.05,
+    show_scaffold=False,
+    scaffold_alpha=0.12,
+    eeg=None,
+    meg=None,
+    fmri=None,
+    fnirs=None,
     cell_width: int = CELL_W,
     cell_height: int = CELL_H,
 ):
-    for view in views:
-        if view not in VIEW_CONFIGS:
-            raise ValueError(f"unknown view {view!r}")
+    """Render a readable multimodal point-surface figure to PNG.
 
-    data_values = values_by_region(atlas, data) if data is not None else None
-    if data_values is not None:
-        finite = [value for value in data_values.values() if math.isfinite(value)]
-        default_min = min(finite) if finite else 0.0
-        default_max = max(finite) if finite else 1.0
-        vmin = default_min if vminmax is None or vminmax[0] is None else float(vminmax[0])
-        vmax = default_max if vminmax is None or vminmax[1] is None else float(vminmax[1])
-    else:
-        vmin = 0.0
-        vmax = 1.0
-
-    color_sets = {}
-    value_sets = {}
-    for key, mesh in meshes.items():
-        colors, values = vertex_colors(
-            atlas,
-            mesh,
-            data_values,
-            cmap=cmap,
-            vmin=vmin,
-            vmax=vmax,
-            nan_color=nan_color,
-        )
-        if values is not None and blur:
-            values = blur_values(mesh, values, blur)
-            span = vmax - vmin
-            fallback = parse_color(nan_color)
-            colors = [
-                fallback
-                if not math.isfinite(value) or span == 0
-                else colormap(cmap, min(1.0, max(0.0, (value - vmin) / span)))
-                for value in values
-            ]
-        color_sets[key] = colors
-        value_sets[key] = values
+    Overlay dictionaries use the same coordinate conventions as the TypeScript
+    API: atlas-centered anatomical RAS millimetres.
+    """
+    selected = select_structures(atlas, systems=systems, structures=structures)
+    data_values = values_by_region(atlas, data)
+    overlay_values = []
+    if eeg:
+        overlay_values.extend(sensor.get("value", math.nan) for sensor in eeg.get("electrodes", []))
+    if meg:
+        overlay_values.extend(sensor.get("value", math.nan) for sensor in meg.get("sensors", []))
+    if fmri:
+        overlay_values.extend(fmri.get("values", []))
+    if fnirs:
+        overlay_values.extend(channel.get("value", math.nan) for channel in fnirs.get("channels", []))
+    vmin, vmax = scalar_range([*data_values.values(), *overlay_values], vminmax)
 
     rows, cols = resolve_layout(len(views))
     width = cols * cell_width
     height = rows * cell_height
-    pixels = bytearray(b"\xff" * (width * height * 4))
-    zbuffer = [-1e30] * (width * height)
-    contour_groups = _normalize_contours(contours, atlas)
+    pixels = bytearray(b"\xff" * width * height * 4)
 
     for view_index, view in enumerate(views):
+        if view not in VIEW_CONFIGS:
+            raise ValueError(f"unknown view {view!r}")
         row = view_index // cols
         col = view_index % cols
         left = col * cell_width
         top = row * cell_height
-        right = left + cell_width
-        bottom = top + cell_height
         side = VIEW_CONFIGS[view][2]
-        visible = [meshes[key] for key in ("L", "R") if side == "both" or key == side]
-        center, xaxis, yaxis, zaxis, half_w, half_h = _camera_frame(
-            visible, view, zoom, cell_width / cell_height
-        )
-        projections = {}
+        visible = [
+            mesh
+            for mesh in selected
+            if side == "both" or mesh.hemisphere in {side, "M"}
+        ]
+        frame_points = [vertex for mesh in visible for vertex in mesh_vertices(mesh)]
+        if show_scaffold:
+            frame_points.extend(mesh_vertices(atlas.scaffolds[0]))
+        if not frame_points:
+            continue
+        camera = Camera(frame_points, view, zoom, cell_width / cell_height)
+        zbuffer = [-1e30] * (cell_width * cell_height)
+        cell_pixels = bytearray(b"\xff" * cell_width * cell_height * 4)
+
+        def screen(point):
+            return camera.screen(point, 0, 0, cell_width, cell_height)
+
+        # Anatomical point surface, depth tested.
         for mesh in visible:
-            projected = _project_vertices(
-                mesh,
-                center,
-                xaxis,
-                yaxis,
-                zaxis,
-                half_w,
-                half_h,
-                left,
-                top,
-                cell_width,
-                cell_height,
-            )
-            projections[mesh.hemisphere] = projected
-            _raster_mesh(
-                mesh,
-                projected,
-                color_sets[mesh.hemisphere],
-                pixels,
-                zbuffer,
-                width,
-                height,
-                xaxis,
-                yaxis,
-                zaxis,
-                style,
-                left,
-                top,
-                right,
-                bottom,
-            )
-        clip = (left, top, right, bottom)
-        for mesh in visible:
-            _draw_contours(
-                mesh,
-                projections[mesh.hemisphere],
-                contour_groups,
-                pixels,
-                zbuffer,
-                width,
-                height,
-                clip,
-            )
-            if style == "sketch":
-                _draw_stipple(
-                    projections[mesh.hemisphere],
-                    pixels,
-                    zbuffer,
-                    width,
-                    height,
-                    clip,
-                    view_index,
+            if data_values:
+                color = color_for_value(
+                    data_values.get(mesh.name, math.nan), vmin, vmax, cmap, nan_color
                 )
+            else:
+                color = mesh.colors[:3]
+            radius = 1
+            for point in mesh_vertices(mesh):
+                x, y, z = screen(point)
+                _disc(cell_pixels, zbuffer, cell_width, cell_height, x, y, z, color, radius, 1.0)
+
+        # Transparent scalp scaffold after anatomy: front shell tints anatomy,
+        # while the rear shell remains hidden by depth.
+        if show_scaffold:
+            scaffold = atlas.scaffolds[0]
+            tint = (0.72, 0.66, 0.60)
+            for point in mesh_vertices(scaffold):
+                x, y, z = screen(point)
+                _disc(cell_pixels, zbuffer, cell_width, cell_height, x, y, z, tint, 2, scaffold_alpha)
+
+        def projected_sensor(point):
+            x, y, _z = screen(point)
+            return (x, y)
+
+        if fmri:
+            points = fmri.get("points", [])
+            values = fmri.get("values", [])
+            for index, point in enumerate(points):
+                value = values[index] if index < len(values) else math.nan
+                color = color_for_value(value, vmin, vmax, cmap, parse_color("red"))
+                draw_marker(projected_sensor(point), cell_pixels, cell_width, cell_height, color, 2, 0.95)
+
+        if eeg:
+            electrodes = eeg.get("electrodes", [])
+            for index, sensor in enumerate(electrodes):
+                value = sensor.get("value", math.nan)
+                color = color_for_value(value, vmin, vmax, cmap, parse_color("blue"))
+                draw_marker(projected_sensor(sensor["position"]), cell_pixels, cell_width, cell_height, color, 3, 1.0)
+
+        if meg:
+            sensors = meg.get("sensors", [])
+            for sensor in sensors:
+                color = color_for_value(sensor.get("value", math.nan), vmin, vmax, cmap, parse_color("purple"))
+                xy = projected_sensor(sensor["position"])
+                orientation = sensor.get("orientation")
+                if orientation:
+                    length = meg.get("orientation_length", 10.0)
+                    direction = norm(orientation)
+                    end = tuple(sensor["position"][axis] + direction[axis] * length for axis in range(3))
+                    _line(cell_pixels, cell_width, cell_height, xy, projected_sensor(end), (0.12, 0.12, 0.12), 0, 0.8)
+                draw_marker(xy, cell_pixels, cell_width, cell_height, color, 3, 1.0)
+
+        if fnirs:
+            sources = fnirs.get("sources", [])
+            detectors = fnirs.get("detectors", [])
+
+            def node(nodes, key):
+                if isinstance(key, int):
+                    return nodes[key]
+                return next(item for item in nodes if item.get("name") == key)
+
+            for channel in fnirs.get("channels", []):
+                source = node(sources, channel.get("source", 0))
+                detector = node(detectors, channel.get("detector", 0))
+                color = color_for_value(channel.get("value", math.nan), vmin, vmax, cmap, parse_color("green"))
+                _line(
+                    cell_pixels,
+                    cell_width,
+                    cell_height,
+                    projected_sensor(source["position"]),
+                    projected_sensor(detector["position"]),
+                    color,
+                    1,
+                    0.85,
+                )
+            for source in sources:
+                draw_marker(projected_sensor(source["position"]), cell_pixels, cell_width, cell_height, parse_color("red"), 3, 1.0)
+            for detector in detectors:
+                draw_marker(projected_sensor(detector["position"]), cell_pixels, cell_width, cell_height, parse_color("blue"), 3, 1.0)
+
+        # Composite the cell into the figure.
+        for yy in range(cell_height):
+            src = yy * cell_width * 4
+            dst = ((top + yy) * width + left) * 4
+            pixels[dst : dst + cell_width * 4] = cell_pixels[src : src + cell_width * 4]
 
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

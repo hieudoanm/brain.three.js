@@ -120,7 +120,10 @@ try {
       (t) => document.documentElement.setAttribute('data-theme', t),
       LIGHT_THEME
     );
-    await page.waitForTimeout(400); // fonts/animations settle
+    await page
+      .waitForSelector('canvas', { timeout: 20000 })
+      .catch(() => undefined);
+    await page.waitForTimeout(2500); // fonts, GLB decode, and first frames settle
     const file = `${String(i).padStart(2, '0')}-${name}.png`;
     await page.screenshot({ path: join(SHOTS_DIR, file) });
     console.log(`saved screenshots/${file} (${url})`);

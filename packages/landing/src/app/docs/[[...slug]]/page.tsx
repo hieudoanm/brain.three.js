@@ -57,38 +57,41 @@ const SECTIONS: { href: string; title: string; blurb: string }[] = [
   {
     href: '/docs/guides/assets/',
     title: 'Assets & atlases',
-    blurb: 'The self-contained brainthree20 GLB, hosting layout, and caveats.',
+    blurb:
+      'The self-contained brain.glb, multimodal coordinate frame, hosting layout, and caveats.',
   },
   {
-    href: '/docs/plots/core/cortical/',
-    title: 'plotCortical',
-    blurb: 'Categorical and region-wise rendering of GLB cortical atlases.',
+    href: '/docs/plots/core/brain/',
+    title: 'plotBrain',
+    blurb:
+      'Detailed anatomy, region-wise data, and EEG/MEG/fMRI/fNIRS overlays.',
   },
   {
-    href: '/docs/plots/react/cortical/',
+    href: '/docs/plots/react/brain/',
     title: 'React bindings',
     blurb: '@brain.three.js/react — BrainPlot component and useBrainPlot hook.',
   },
   {
-    href: '/docs/plots/solid/cortical/',
+    href: '/docs/plots/solid/brain/',
     title: 'Solid bindings',
     blurb: '@brain.three.js/solid — BrainPlot component and createBrainPlot.',
   },
   {
-    href: '/docs/plots/vue/cortical/',
+    href: '/docs/plots/vue/brain/',
     title: 'Vue bindings',
     blurb:
       '@brain.three.js/vue — BrainPlot component and useBrainPlot composable.',
   },
   {
-    href: '/docs/plots/svelte/cortical/',
+    href: '/docs/plots/svelte/brain/',
     title: 'Svelte bindings',
     blurb: '@brain.three.js/svelte — BrainPlot component and createBrainPlot.',
   },
   {
     href: '/docs/reference/options/',
     title: 'Shared options',
-    blurb: 'Views, layout, size, styles, outlines, colormaps and assets.',
+    blurb:
+      'Views, layout, anatomy selection, styles, colormaps, overlays, and assets.',
   },
   {
     href: '/docs/reference/api/',
@@ -98,7 +101,8 @@ const SECTIONS: { href: string; title: string; blurb: string }[] = [
   {
     href: '/docs/reference/atlases/',
     title: 'Atlases & data',
-    blurb: 'The brainthree20 atlas catalog entry and accuracy caveats.',
+    blurb:
+      'The brain atlas catalog entry, scalp scaffold, and accuracy caveats.',
   },
 ];
 

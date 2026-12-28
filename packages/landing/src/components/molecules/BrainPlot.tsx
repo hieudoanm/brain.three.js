@@ -27,7 +27,7 @@ export interface BrainPlotProps {
 }
 
 export function BrainPlot({
-  kind = 'cortical',
+  kind = 'brain',
   options,
   prepare,
   assets,

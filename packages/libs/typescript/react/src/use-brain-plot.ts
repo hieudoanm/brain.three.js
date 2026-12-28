@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AssetSource, PlotHandle } from '@brain.three.js/core';
 
-export type BrainPlotKind = 'cortical';
+export type BrainPlotKind = 'brain';
 
 type PlotFn = (
   container: HTMLElement,
@@ -9,7 +9,7 @@ type PlotFn = (
 ) => Promise<PlotHandle>;
 
 const PLOT_FNS = {
-  cortical: 'plotCortical',
+  brain: 'plotBrain',
 } as const;
 
 export interface UseBrainPlotOptions {
@@ -48,7 +48,7 @@ export interface UseBrainPlotResult {
  * WebGL context and browsers cap live contexts (~16).
  */
 export function useBrainPlot({
-  kind = 'cortical',
+  kind = 'brain',
   options,
   prepare,
   assets,

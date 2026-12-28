@@ -12,7 +12,7 @@ import { GALLERY_PLOTS } from '@/lib/demo-plots';
 const PLOT_SIZE = { width: 960, height: 540 };
 
 const KIND_LABEL: Record<string, string> = {
-  cortical: 'plotCortical',
+  brain: 'plotBrain',
 };
 
 interface GalleryPanelProps {
@@ -105,10 +105,10 @@ const GalleryClient: FC = () => {
         title="Gallery"
         description={
           <>
-            Live renders of the independent brainthree20 GLB atlas — categorical
-            regions, region-wise data, vertex processing, styles, and boundary
-            contours. Pick an example below; each one loads on first click and
-            stays cached for instant switching.
+            Live renders of the consolidated reference-derived brain.glb —
+            detailed anatomy, region-wise data, and EEG/MEG/fMRI/fNIRS overlays.
+            Pick an example below; each one loads on first click and stays
+            cached for instant switching.
           </>
         }
       />

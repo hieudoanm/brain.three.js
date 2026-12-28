@@ -5,9 +5,10 @@ import { BrainPlot } from '@/components/molecules/BrainPlot';
 export default function HeroCorticalPlot() {
   return (
     <BrainPlot
-      kind="cortical"
+      kind="brain"
       options={{
-        atlas: 'brainthree20',
+        atlas: 'brain',
+        systems: ['cortical'],
         style: 'default',
         zoom: 0.9,
         views: ['superior'],

@@ -1,12 +1,15 @@
 # Python examples
 
-These examples load the packaged `brainthree20.glb` atlas through the
-dependency-free `brainthree` Python loader and render six cortical plots to PNG.
+These examples load the packaged multimodal `brain.glb` atlas through the
+dependency-free `brainthree` Python loader and render cortical anatomy,
+subcortical anatomy, and EEG/MEG/fMRI/fNIRS-style overlays to PNG.
 
-The renderer in `brain_render.py` is a small software rasterizer written with
-only the Python standard library. It is intended as a readable example and test
-fixture generator, not as a replacement for a hardware-accelerated scientific
-renderer such as PyVista.
+The renderer in `brain_render.py` is a small standard-library point-surface
+renderer. It is intended as a readable example and test fixture generator, not
+as a replacement for a hardware-accelerated scientific renderer such as PyVista.
+Sensor positions in these files are illustrative only; real EEG/MEG/ fNIRS
+coordinates and fMRI sample positions must come from a coregistered experiment
+in atlas-centered anatomical RAS millimetres.
 
 ## Run
 
@@ -34,13 +37,17 @@ reproducible workflow.
 
 Generated files are written to `renders/`:
 
-| File                              | Example                                           |
-| --------------------------------- | ------------------------------------------------- |
-| `01-cortical-atlas.png`           | categorical `brainthree20` atlas, four views      |
-| `02-cortical-sculpted.png`        | sparse region-wise data, sculpted shading         |
-| `03-cortical-matte-blur.png`      | full region array, viridis, blurred vertex values |
-| `04-cortical-contours.png`        | flat style with all region-boundary contours      |
-| `05-cortical-contours-glossy.png` | glossy style with per-region contour styling      |
-| `06-cortical-sketch.png`          | flat sketch-like style with stipple dots          |
+| File                          | Example                                                   |
+| ----------------------------- | --------------------------------------------------------- |
+| `01-cortical-atlas.png`       | categorical cortical anatomy                              |
+| `02-cortical-region-data.png` | continuous structure-wise cortical data                   |
+| `03-deep-anatomy.png`         | subcortical, thalamic, brainstem, and ventricular systems |
+| `04-eeg-electrodes.png`       | EEG electrodes over the scalp scaffold                    |
+| `05-meg-sensors.png`          | MEG sensor positions and orientations                     |
+| `06-fmri-points.png`          | fMRI statistical/activation samples                       |
+| `07-fnirs-channels.png`       | fNIRS optodes and channel connections                     |
+| `08-multimodal-overview.png`  | combined EEG/MEG/fMRI/fNIRS visualization                 |
 
-`brainthree20` is procedural/stylized and is not anatomically validated.
+The bundled anatomy is a CC-BY-4.0 Human Reference Atlas derivative. Preserve
+attribution when redistributing rendered outputs; see
+`packages/libs/typescript/core/DATA_LICENSES.md`.

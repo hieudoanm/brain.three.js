@@ -23,7 +23,7 @@ const NAV_LINKS: { label: string; href: string }[] = [
 ];
 
 const DESCRIPTION =
-  'Brain in 3D — independent 3D brain visualizations for the web. brain.three.js renders Blender-generated GLB cortical atlases with region-wise data, contours, and multi-view layouts using three.js.';
+  'Brain in 3D — independent 3D brain visualizations for the web. brain.three.js renders a detailed multimodal whole-brain GLB with region-wise data, EEG/MEG/fMRI/fNIRS overlays, and multi-view layouts using three.js.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://hieudoanm.github.io/brain.three.js/'),
@@ -76,7 +76,7 @@ const JSON_LD = {
       codeRepository: 'https://github.com/hieudoanm/brain.three.js',
       programmingLanguage: 'TypeScript',
       description:
-        'Independent TypeScript brain visualization library rendering Blender-generated GLB cortical atlases with three.js.',
+        'Independent TypeScript brain visualization library rendering a detailed multimodal whole-brain GLB with three.js.',
       license: 'https://opensource.org/licenses/MIT',
     },
   ],
@@ -107,7 +107,7 @@ const RootLayout: FC<RootLayoutProps> = ({ children }) => (
       {children}
       <Footer
         name="Brain in 3D"
-        tagline="Interactive 3D brains with Three.js · MIT licensed"
+        tagline="Code MIT · anatomy CC BY 4.0 Browne & Schlehlein/HuBMAP HRA"
         githubUrl={GITHUB}
       />
     </body>

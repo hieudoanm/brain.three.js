@@ -1,35 +1,46 @@
 # brainthree Python
 
-Python utilities for loading brain.three.js GLB brain models.
+Python utilities for loading the brain.three.js multimodal whole-brain GLB.
 
 The implementation is intentionally dependency-free at runtime: it parses the
 GLB container, glTF JSON, accessors, embedded atlas metadata, mesh geometry,
-triangle indices, and `_REGION` per-vertex labels using only the Python standard
-library.
+triangle indices, `_REGION` labels, colors, and multimodal provenance using only
+the Python standard library.
 
 ## Quick start
 
 ```python
-from brainthree import load_brainthree20
+from brainthree import load_brain
 
-atlas = load_brainthree20()
-print(atlas.region_names)
-print(atlas.hemispheres["L"].vertex_count)
+atlas = load_brain()
+print(len(atlas.structures))          # 283
+print(atlas.region_names[:5])
+precentral = atlas.structures_by_name["L_precentral_gyrus"]
+print(precentral.vertex_count, precentral.system)
 ```
 
-`brainthree20.glb` is packaged under `brainthree/assets/models/` and is included
-in the wheel. In a repository checkout the loader can also fall back to the
-source artifact in `packages/models/atlases/`; `BRAINTHREE_MODELS` remains an
-explicit override.
+`brain.glb` is packaged under `brainthree/assets/models/` and is included in the
+wheel. In a repository checkout the loader can also fall back to the source
+artifact in `packages/models/atlases/`; `BRAINTHREE_MODELS` remains an explicit
+override.
 
 Runnable software-rendered examples live in
-[`examples/python`](../../../examples/python/) and generate PNG cortical plots
-without third-party Python dependencies. They are packaged as a uv project with
-this directory as an editable local dependency.
+[`examples/python`](../../../examples/python/). They demonstrate anatomical
+selection plus EEG/MEG/fMRI/fNIRS-style overlays without third-party Python
+runtime dependencies.
 
-By default coordinates are returned as brain.three.js neuroimaging coordinates
-in millimetres: `x` lateral, `y` anterior, `z` superior. Pass
-`coordinate_system="gltf"` for raw metre-scale glTF coordinates.
+By default coordinates are anatomical RAS millimetres: `x` right, `y` anterior,
+`z` superior, with the origin at the atlas anatomical bounding-box midpoint (a
+visualization origin, not MNI/scanner/AC-PC). Pass `coordinate_system="gltf"`
+for raw metre-scale glTF coordinates. User-supplied multimodal sensor/sample
+positions should be coregistered into the anatomical RAS frame.
+
+## License and attribution
+
+The Python package's code is MIT licensed. The bundled anatomical geometry is a
+CC-BY-4.0-licensed modification of Human Reference Atlas brain models by Kristen
+Browne and Heidi Schlehlein; preserve the attribution recorded in the GLB
+metadata and the packaged `brainthree/DATA_LICENSES.md` file.
 
 ## Test
 

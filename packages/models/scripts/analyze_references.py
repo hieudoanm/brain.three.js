@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Summarize the anatomical reference GLBs used to tune brainthree20.
+"""Summarize the anatomical reference GLBs used to derive brain.glb.
 
-The references are not required to generate or validate the atlas. This report
-keeps the provenance and quantitative lessons of that comparison explicit:
+The references are the generation inputs for brain.glb. This report keeps
+their provenance and quantitative inventory explicit:
 whole-cortex dimensions, the inventory of named cortical structures, and the
-coarse macro-region proportions used as reference-inspired targets.
+coarse cortical structure proportions useful for anatomical audits.
 """
 
 from __future__ import annotations

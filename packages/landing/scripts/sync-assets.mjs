@@ -6,7 +6,7 @@
  *   public/assets/models/*.glb <- packages/models/atlases/
  *
  * The GLB files are the only runtime data assets in the GLB-native core.
- * Idempotent: wipes and re-copies (about 1 MB, sub-second on SSD).
+ * Idempotent: wipes and re-copies (one GLB, sub-second on SSD).
  */
 import {
   cpSync,

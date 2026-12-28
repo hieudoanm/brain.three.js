@@ -1,13 +1,21 @@
 /**
- * brain.three.js — independent browser visualizations for Blender-generated
- * brain atlases.
+ * brain.three.js — independent browser visualizations of the consolidated
+ * reference-derived multimodal brain atlas.
  */
 
 export {
-  plotCortical,
-  type CorticalOptions,
-  type ProcVertices,
-} from './plots/cortical';
+  plotBrain,
+  type BrainOptions,
+  type EEGOverlay,
+  type FMRIOverlay,
+  type FNIRSChannel,
+  type FNIRSNode,
+  type FNIRSOverlay,
+  type MEGOverlay,
+  type MEGSensorInput,
+  type SensorInput,
+  type Vec3,
+} from './plots/brain';
 
 export {
   getAvailableResources,
@@ -17,14 +25,16 @@ export {
 } from './data/resources';
 
 export {
-  GLB_CORTICAL_ATLASES,
-  GLB_CORTICAL_ATLAS_NAMES,
-  isGlbCorticalAtlas,
-  loadGlbCorticalAtlas,
+  GLB_BRAIN_ATLASES,
+  GLB_BRAIN_ATLAS_NAMES,
+  isGlbBrainAtlas,
+  loadGlbBrainAtlas,
   parseGlb,
-  parseGlbCorticalAtlas,
+  parseGlbBrainAtlas,
   type GlbAtlasMetadata,
-  type GlbCorticalAtlas,
+  type GlbBrainAtlas,
+  type GlbBrainMesh,
+  type GlbBrainRegion,
   type GlbDocument,
   type LutTable,
 } from './data/glb';

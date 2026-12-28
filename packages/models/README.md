@@ -1,42 +1,70 @@
 # brainthree models
 
-Shared, independent brain models for the TypeScript and Python `brain.three.js`
+Shared whole-brain models for the TypeScript and Python `brain.three.js`
 libraries. This directory is intentionally Python-only: generation,
-orchestration, distribution, and validation are Python scripts managed with uv.
-There is no Node package or JavaScript build step here.
+orchestration, distribution, reference verification, and validation are Python
+scripts managed with uv. There is no Node package or JavaScript build step here.
 
-## `brainthree20`
+## `brain.glb`
 
-`atlases/brainthree20.glb` is the first atlas original to this project rather
-than converted from yabplot resources. The name means **brain.three.js + 20
-macro-regions**: 10 regions in the left hemisphere and 10 mirrored regions in
-the right hemisphere. It is not version 20.
+`atlases/brain.glb` is the single active atlas artifact. It is a detailed,
+reference-derived multimodal whole-brain visualization atlas built from the male
+and female Human Reference Atlas Allen brain GLBs. Corresponding structures are
+topologically matched and sex-averaged, then exported as one GLB containing:
 
-The GLB contains:
+- 283 anatomical structure meshes — 141 bilateral structures in each hemisphere
+  plus the midline optic chiasm
+- one smooth ellipsoidal scalp visualization scaffold, `M_scalp_surface`
+- constant per-structure integer labels in the custom `_REGION` vertex attribute
+- categorical structure colors in `COLOR_0`
+- ontology identifiers, centroids, anatomical bounds, mesh statistics, dense LUT
+  colors, units, multimodal metadata, source hashes, license, attribution, and
+  modification notes in glTF `extras`
 
-- two closed, edge-manifold cortical hemisphere meshes (`Hemisphere_L`,
-  `Hemisphere_R`)
-- 20 bilateral macro-region labels in the custom per-vertex glTF attribute
-  `_REGION`
-- categorical region colors in `COLOR_0`
-- atlas provenance, schema, classifier settings, mesh statistics, region counts,
-  spatial bounds, units, and lookup tables in glTF `extras`
+Anatomical systems represented in the mesh inventory include cortical,
+subcortical, thalamic, cerebellar, brainstem, white-matter tract, and
+ventricular structures. The current export has approximately 329k vertices and
+665k triangles including the scaffold.
 
 The GLB uses metre-scale glTF coordinates. Its metadata records
-`suggestedNeuroimagingScale: 1000` for consumers that use millimetre-scale
-neuroimaging coordinates. This is a stylized procedural macro-atlas for
-visualization development, not a validated clinical or scientific anatomical
-atlas.
+`suggestedNeuroimagingScale: 1000`; TypeScript and Python loaders convert to
+anatomical RAS millimetres (`x` right, `y` anterior, `z` superior) whose origin
+is the atlas anatomical bounding-box midpoint rather than an MNI/scanner/AC-PC
+origin. EEG, MEG, fMRI, and fNIRS overlays supplied by consumers use that same
+coordinate frame.
 
-The current procedural morphology combines asymmetric cortical shells, petalia,
-16 named sulcal landmarks, ventral/medial sulcus localization, interfered
-mesh-diffusion labyrinths, regionally oriented secondary waves, smooth sulcal
-termination patches, and outward-rounded gyral crowns. The fold wavelength and
-crown shape are tuned against the broad, lobulated morphology of the local
-reference gyri. Macro-region territories use hemisphere-specific noise-warped
-nearest-centre classification with reference-inspired vertex shares; small
-disconnected label islands are reassigned so every semantic region remains one
-connected patch.
+## Source anatomy, attribution, and license
+
+The input references are pinned, hash-verified copies of:
+
+- Kristen Browne and Heidi Schlehlein. 2023. _3D Reference Organ for Brain,
+  Female v1.3_. HuBMAP / Human Reference Atlas.
+  <https://doi.org/10.48539/HBM425.NDKM.969>
+- Kristen Browne and Heidi Schlehlein. 2023. _3D Reference Organ for Brain, Male
+  v1.3_. HuBMAP / Human Reference Atlas.
+  <https://doi.org/10.48539/HBM929.XKCL.339>
+
+They are licensed under Creative Commons Attribution 4.0 International
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and are based on the
+Allen Human Reference Atlas — 3D, 2020 (Ding et al. 2016,
+<https://doi.org/10.1002/cne.24080>).
+
+`brain.glb` is a modification of those sources: male/female structures are
+sex-averaged, recentered, relabeled, recolored for categorical visualization,
+cleaned of numerically zero-area source triangles, and supplemented with a scalp
+visualization scaffold. Preserve the attribution embedded in the GLB and in
+`packages/libs/typescript/core/DATA_LICENSES.md` when redistributing it.
+
+The reference GLBs are tracked generation inputs, not runtime assets. Fetch or
+repair them with:
+
+```bash
+cd packages/models
+uv run python scripts/fetch_references.py
+```
+
+The fetcher verifies exact SHA-256 hashes before generation. `references/` is
+intentionally input storage; `atlases/brain.glb` is the distributable output.
 
 ## uv environment
 
@@ -61,35 +89,17 @@ pnpm models:generate
 ```
 
 Set `BLENDER=/path/to/blender` when Blender is not installed in the default
-macOS location or on `PATH`.
+macOS location or on `PATH`. Blender is used only for preview rendering; GLB
+construction itself is deterministic Python.
 
-After a successful Blender export, `scripts/generate.py` automatically copies
-every generated `atlases/*.glb` artifact to:
+After successful validation, `scripts/generate.py` removes stale `*.glb` files
+from the library asset directories and copies exactly one artifact, `brain.glb`,
+to:
 
 - `packages/libs/typescript/core/assets/models/`
 - `packages/libs/python/src/brainthree/assets/models/`
 
 Those copies are distributable artifacts. Do not edit them manually.
-
-## Anatomical references
-
-`references/` can contain local anatomical GLBs used as visual and quantitative
-references. They are **not** required for generation or validation and are not
-embedded in the distributed atlas. The current Visible Human/Allen reference
-inventory contains hundreds of ontology-linked anatomical structures, including
-separately modeled cortical gyri. To summarize the dimensions, ontology
-coverage, and coarse macro-region vertex-share targets derived from those gyri:
-
-```bash
-cd packages/models
-uv run python scripts/analyze_references.py
-```
-
-The reported shares are structure-mesh vertex shares, not direct measurements of
-cortical surface area or volume. They are therefore used only as coarse
-proportion targets when tuning the procedural macro-region classifier. The
-reference cortical inventory spans approximately 72 mm in hemispheric width, 166
-mm anterior-posterior, and 117 mm superior-inferior in source coordinates.
 
 ## Validate
 
@@ -104,21 +114,33 @@ From the repository root:
 pnpm models:test
 ```
 
-Validation is dependency-free and checks the GLB container, embedded metadata,
-schema, LUT consistency, required attributes, metre-scale bounds, index safety,
-unit normals, outward winding, closed edge-manifold topology, spherical Euler
-characteristic, generator-reported freedom from non-adjacent mesh intersections,
-triangle quality limits, per-hemisphere surface-area metadata and broad
-morphometric bounds, anatomically plausible hemispheric dimensions, region-color
-agreement, per-hemisphere label coverage, and connectedness of every region.
+Validation is dependency-free and checks the GLB container, schema, version,
+license/attribution metadata, multimodal support metadata, ontology coverage,
+LUT consistency, structure/node consistency, required vertex attributes,
+metre-scale bounds, anatomical centroids and bounds, label/color agreement, unit
+normals, edge-manifold statistics, degenerate-triangle accounting, scaffold
+geometry, total mesh statistics, and broad whole-brain dimensions.
+
+## Inspect references
+
+```bash
+cd packages/models
+uv run python scripts/analyze_references.py
+```
+
+The analyzer summarizes the reference GLB ontology coverage, dimensions, and
+coarse cortical structure inventory. It is a development/audit tool; it is not
+required after references have been fetched.
 
 ## Layout
 
-- `atlases/brainthree20.glb` — generated source artifact; do not hand-edit
-- `atlases/brainthree20-preview.png` — generated visual preview
-- `scripts/create_brainthree20.py` — deterministic Blender Python mesh generator
-- `scripts/generate.py` — Blender discovery, generation, and artifact copying
-- `scripts/analyze_references.py` — optional reference inventory and proportion
-  analysis
+- `atlases/brain.glb` — generated source artifact; do not hand-edit
+- `atlases/brain-preview.png` — generated visual preview; do not hand-edit
+- `scripts/create_brain.py` — deterministic reference-to-GLB atlas generator
+- `scripts/fetch_references.py` — pinned, hash-verified reference downloader
+- `scripts/generate.py` — generation, preview rendering, validation, and
+  artifact distribution
+- `scripts/render_brain_preview.py` — Blender visual preview renderer
+- `scripts/analyze_references.py` — reference inventory/audit utility
 - `scripts/validate_models.py` — dependency-free structural/geometric validation
 - `pyproject.toml`, `.python-version`, `uv.lock` — uv project configuration

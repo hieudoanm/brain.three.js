@@ -1,30 +1,30 @@
 ## Plot
 
 ```ts
-plotCortical(container, options?: CorticalOptions): Promise<PlotHandle>
+plotBrain(container, options?: BrainOptions): Promise<PlotHandle>
 ```
 
-Renders the embedded surfaces of a GLB cortical atlas. Options are documented in [plotCortical](/docs/plots/core/cortical/) and [shared options](/docs/reference/options/).
+Renders the consolidated whole-brain GLB. Options are documented in [plotBrain](/docs/plots/core/brain/) and [shared options](/docs/reference/options/).
 
 ## Resources
 
 ```ts
-getAvailableResources(category?: 'cortical' | 'colormaps', assets?): Promise<Record<string, string[]> | string[]>
-getAtlasRegions(atlas?: string, category?: 'cortical', assets?): Promise<string[]>
+getAvailableResources(category?: 'brain' | 'colormaps', assets?): Promise<Record<string, string[]> | string[]>
+getAtlasRegions(atlas?: string, category?: 'brain', assets?): Promise<string[]>
 fetchLut(atlas?: string, assets?): Promise<LutTable>
 ```
 
-Inspect available GLB atlases, region order, and embedded lookup tables.
+Inspect available atlases, anatomical region order, and embedded lookup tables.
 
 ## GLB loading
 
 ```ts
-loadGlbCorticalAtlas(atlas?, baseUrl): Promise<GlbCorticalAtlas>
-parseGlbCorticalAtlas(arrayBuffer): GlbCorticalAtlas
+loadGlbBrainAtlas(atlas?, baseUrl): Promise<GlbBrainAtlas>
+parseGlbBrainAtlas(arrayBuffer): GlbBrainAtlas
 parseGlb(arrayBuffer): GlbDocument
 ```
 
-Dependency-free glTF Binary loading used internally and available for custom tooling. The parser reads the JSON chunk, binary accessors, `_REGION` labels, embedded LUT/metadata, positions, and triangle indices.
+Dependency-free glTF Binary loading used internally and available for custom tooling. The parser reads the JSON chunk, binary accessors, `_REGION` labels, embedded LUT/metadata, positions, colors, and triangle indices. Structure positions are returned in atlas-centered anatomical RAS millimetres.
 
 ## Colormaps
 
@@ -34,14 +34,13 @@ loadColormap(name): Promise<ColormapTable>
 sampleColormap(table, t, out, offset): void
 ```
 
-Built-in 256-entry RGBA tables: `coolwarm`, `viridis`, `plasma`, `greys`, `gray`.
+Small built-in colormaps are bundled directly in TypeScript.
 
-## Asset URLs
+## Assets
 
 ```ts
-assetBase(source?): string
 defaultAssetBase(): string
-resolveAssetUrl(base, path): string
+resolveAssetUrl(baseUrl, path): string
 ```
 
-Utilities for resolving static GLB assets under custom hosts and base paths.
+Helpers used when the package and `assets/models/brain.glb` are served together.

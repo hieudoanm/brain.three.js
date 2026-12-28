@@ -25,15 +25,15 @@ export const DOCS_NAV: DocsNavGroup[] = [
   },
   {
     group: 'Plot function (core)',
-    items: [{ href: '/docs/plots/core/cortical/', label: 'plotCortical' }],
+    items: [{ href: '/docs/plots/core/brain/', label: 'plotBrain' }],
   },
   {
     group: 'Framework bindings',
     items: [
-      { href: '/docs/plots/react/cortical/', label: 'React' },
-      { href: '/docs/plots/solid/cortical/', label: 'Solid' },
-      { href: '/docs/plots/vue/cortical/', label: 'Vue' },
-      { href: '/docs/plots/svelte/cortical/', label: 'Svelte' },
+      { href: '/docs/plots/react/brain/', label: 'React' },
+      { href: '/docs/plots/solid/brain/', label: 'Solid' },
+      { href: '/docs/plots/vue/brain/', label: 'Vue' },
+      { href: '/docs/plots/svelte/brain/', label: 'Svelte' },
     ],
   },
   {

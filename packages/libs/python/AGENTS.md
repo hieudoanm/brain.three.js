@@ -5,8 +5,10 @@ Python library for brain.three.js GLB models.
 ## Layout
 
 - `src/brainthree/glb.py` — dependency-free GLB container/accessor parser.
-- `src/brainthree/models.py` — cortical-atlas metadata, mesh, labels, coordinate
-  conversion, and model discovery.
+- `src/brainthree/models.py` — multimodal brain metadata, structure meshes,
+  labels, colors, coordinate conversion, and model discovery.
+- `src/brainthree/DATA_LICENSES.md` — packaged anatomical attribution/license
+  documentation kept in sync with the TypeScript core copy.
 - `src/brainthree/assets/models/` — packaged GLB artifacts copied automatically
   by `packages/models/scripts/generate.py`; do not hand-edit.
 - `tests/` — stdlib `unittest` suite consuming the packaged artifact.
@@ -29,4 +31,4 @@ Root convenience: `pnpm python:test`.
 - `packages/models` is the source of truth for GLB artifacts. The copy under
   `src/brainthree/assets/models/` is generated distribution content, not a
   hand-maintained fixture.
-- Keep the packaged GLB byte-identical to `packages/models/atlases/*.glb`.
+- Keep the packaged GLB byte-identical to `packages/models/atlases/brain.glb`.

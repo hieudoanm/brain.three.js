@@ -6,8 +6,8 @@ describe('demo-plots gallery', () => {
     const ids = GALLERY_PLOTS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const plot of GALLERY_PLOTS) {
-      expect(plot.kind).toBe('cortical');
-      expect(plot.options?.atlas).toBe('brainthree20');
+      expect(plot.kind).toBe('brain');
+      expect(plot.options?.atlas).toBe('brain');
       expect(plot.title.length).toBeGreaterThan(0);
       expect(plot.blurb.length).toBeGreaterThan(0);
       expect(plot.call.length).toBeGreaterThan(0);
