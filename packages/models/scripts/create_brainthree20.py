@@ -118,9 +118,19 @@ def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 7) -> di
             "topology": "blender_icosphere",
             "subdivisions": subdivisions,
             "orientation": "outward",
+            "morphology": {
+                "base": "asymmetric cortical shell with flattened medial wall",
+                "folding": (
+                    "interfered mesh-diffusion labyrinths constrained by named "
+                    "sulci and regionally oriented secondary waves"
+                ),
+                "namedSulci": len(MAJOR_SULCI),
+                "gyralCrownOutwardMillimetres": 1.35,
+                "petalia": "right-frontal and left-occipital asymmetry",
+            },
         },
         "classifier": {
-            "type": "warped_weighted_nearest_center",
+            "type": "hemisphere_specific_warped_weighted_nearest_center",
             "coordinateUnits": "millimetres",
             "axisWeights": {"x": 22.0, "y": 29.0, "z": 23.0},
             "centers": REGION_CENTERS,
@@ -216,29 +226,42 @@ def base_surface(unit: Vector, side: str) -> Vector:
     return Vector((x, y, z))
 
 
-# Major sulci as polylines in the lateral (y, z) plane: points, depth, width (mm).
+# Major sulci as polylines in the anatomical (y, z) plane:
+# points, depth, width (mm), and the cortical compartment they belong to.
+# These are anatomically inspired constraints, not claims of exact anatomy.
 MAJOR_SULCI = [
-    ([(34, -20), (12, -11), (-12, -2), (-32, 13)], 13.0, 3.0),  # Sylvian
-    ([(17, 4), (8, 20), (7, 32), (-5, 45), (-12, 68)], 8.0, 1.8),  # central
-    ([(31, 6), (21, 27), (19, 41), (5, 62)], 6.0, 1.6),  # precentral
-    ([(1, 6), (-10, 28), (-13, 40), (-28, 62)], 6.0, 1.6),  # postcentral
-    ([(34, -32), (8, -23), (-16, -15), (-40, 4)], 7.0, 1.8),  # superior temporal
-    ([(68, 25), (48, 36), (22, 45)], 5.0, 1.6),  # superior frontal
-    ([(66, 7), (46, 13), (27, 18)], 5.0, 1.6),  # inferior frontal
-    ([(-16, 39), (-37, 37), (-60, 26)], 6.0, 1.6),  # intraparietal
+    # Lateral surface: the deep fissures that organize the lateral lobes.
+    ([(34, -20), (12, -11), (-12, -2), (-32, 13)], 13.0, 3.0, "lateral"),  # Sylvian
+    ([(17, 4), (8, 20), (7, 32), (-5, 45), (-12, 68)], 8.0, 1.8, "lateral"),  # central
+    ([(31, 6), (21, 27), (19, 41), (5, 62)], 6.0, 1.6, "lateral"),  # precentral
+    ([(1, 6), (-10, 28), (-13, 40), (-28, 62)], 6.0, 1.6, "lateral"),  # postcentral
+    ([(34, -32), (8, -23), (-16, -15), (-40, 4)], 7.0, 1.8, "lateral"),  # superior temporal
+    ([(30, -42), (4, -34), (-22, -25), (-46, -8)], 5.0, 1.5, "lateral"),  # inferior temporal
+    ([(68, 25), (48, 36), (22, 45)], 5.0, 1.6, "lateral"),  # superior frontal
+    ([(66, 7), (46, 13), (27, 18)], 5.0, 1.6, "lateral"),  # inferior frontal
+    ([(-16, 39), (-37, 37), (-60, 26)], 6.0, 1.6, "lateral"),  # intraparietal
+    ([(-43, 5), (-62, 14), (-82, 20)], 4.0, 1.5, "lateral"),  # lateral occipital
+    # Medial/ventral surface: broad limbic and occipito-medial landmarks.
+    ([(42, 2), (25, 14), (5, 23), (-22, 25), (-42, 18)], 7.0, 2.0, "medial"),  # cingulate
+    ([(-35, 42), (-52, 30), (-68, 15)], 7.0, 2.0, "medial"),  # parieto-occipital
+    ([(-45, 4), (-62, -2), (-82, -6)], 6.0, 1.8, "medial"),  # calcarine
+    ([(15, -28), (-10, -31), (-42, -28), (-70, -18)], 5.0, 1.8, "medial"),  # collateral
 ]
 
 
 def major_sulci(base: Vector) -> tuple[float, float]:
     """Return (depth in mm, guide weight) for the named sulci at a point."""
     lateral = smoothstep(10.0, 34.0, -base.x)
+    medial = smoothstep(-24.0, -8.0, base.x)
+    weights = {"lateral": lateral, "medial": medial}
     y = base.y + 2.5 * math.sin(base.z * 0.17)
     z = base.z + 2.0 * math.sin(base.y * 0.15)
     depth = guide = 0.0
-    for points, deep, width in MAJOR_SULCI:
+    for points, deep, width, compartment in MAJOR_SULCI:
+        weight = weights[compartment]
         d = segment_distance(y, z, points)
-        depth = max(depth, lateral * deep * math.exp(-(d / width) ** 2))
-        guide = max(guide, lateral * math.exp(-(d / 2.5) ** 2))
+        depth = max(depth, weight * deep * math.exp(-(d / width) ** 2))
+        guide = max(guide, weight * math.exp(-(d / 2.5) ** 2))
     return depth, guide
 
 
@@ -282,32 +305,143 @@ def gyral_pattern(count: int, faces, guide, seed: int):
     return smooth(h, 9)
 
 
+def mix(a: float, b: float, amount: float) -> float:
+    return a * (1.0 - amount) + b * amount
+
+
+def posterior_weight(y: float) -> float:
+    return 1.0 - smoothstep(-80.0, -30.0, y)
+
+
+def apply_petalia(base: Vector, side: str) -> Vector:
+    """Apply subtle frontal/occipital torque instead of perfect mirror symmetry.
+
+    The right frontal pole is slightly more anterior and wider; the left
+    occipital pole is slightly more posterior and wider. These offsets are only
+    1–2 mm, enough to avoid an artificial mirrored silhouette without changing
+    the macroscopic coordinate frame.
+    """
+    anterior = smoothstep(20.0, 70.0, base.y)
+    posterior = posterior_weight(base.y)
+    lateral = smoothstep(10.0, 45.0, -base.x)
+    shaped = base.copy()
+    if side == "R":
+        shaped.y += 1.4 * anterior - 0.4 * posterior
+        shaped.x -= 0.7 * anterior * lateral
+    else:
+        shaped.y += 0.4 * anterior - 1.4 * posterior
+        shaped.x -= 0.5 * posterior * lateral
+    return shaped
+
+
+def oriented_secondary_field(base: Vector, h: float) -> float:
+    """Bias the mesh labyrinth toward regionally plausible fold orientations.
+
+    The intrinsic reaction/diffusion-like pattern is organic, but isotropic.
+    Real cortex has broadly anterior–posterior temporal folds, oblique dorsal
+    frontal/parietal folds, and more irregular occipital folds. Low-amplitude
+    analytic waves steer the intrinsic pattern without turning it into a
+    regular striped texture.
+    """
+    lateral = smoothstep(14.0, 34.0, -base.x)
+    inferior = 1.0 - smoothstep(-8.0, 8.0, base.z)
+    temporal = math.exp(-((base.y - 6.0) / 42.0) ** 2) * inferior * lateral
+    dorsal = smoothstep(8.0, 28.0, base.z) * lateral
+    frontal = smoothstep(12.0, 55.0, base.y)
+    posterior = posterior_weight(base.y) * lateral
+
+    temporal_wave = math.sin(
+        base.z * 0.36 + base.y * 0.045 + 1.25 * math.sin(base.y * 0.045)
+    )
+    dorsal_wave = math.sin(
+        (base.z + 0.28 * base.y) * 0.30
+        + 1.5 * math.sin(base.y * 0.037)
+        + 0.8 * math.sin((-base.x + base.z) * 0.05)
+    )
+    occipital_wave = math.sin(
+        (base.z - 0.42 * base.y) * 0.34 + 1.7 * math.sin(base.y * 0.060)
+    )
+
+    field = h
+    field = mix(field, dorsal_wave, min(0.38, 0.24 * dorsal + 0.12 * frontal * dorsal))
+    field = mix(field, temporal_wave, 0.48 * temporal)
+    field = mix(field, occipital_wave, 0.28 * posterior)
+    return max(-1.0, min(1.0, field))
+
+
 def deform_hemisphere(units, faces, side: str) -> list[Vector]:
     """Map unit-sphere vertices to a folded cortical hemisphere (metres)."""
-    bases = [base_surface(u, side) for u in units]
+    bases = [apply_petalia(base_surface(u, side), side) for u in units]
     named = [major_sulci(base) for base in bases]
-    pattern = gyral_pattern(
-        len(units), faces, [guide for _, guide in named], seed=20 if side == "L" else 21
+    seed = 20 if side == "L" else 21
+    primary = np.array(
+        gyral_pattern(len(units), faces, [guide for _, guide in named], seed=seed)
     )
+    alternate = np.array(
+        gyral_pattern(len(units), faces, [guide for _, guide in named], seed=seed + 100)
+    )
+    # Interfere two independently seeded labyrinths with a smooth regional
+    # weight. Zero-level interference creates the branching, merging, and
+    # variable spacing seen in real secondary folds while both fields continue
+    # to respect the named-sulcus guide constraints.
+    regional_mix = np.array(
+        [
+            0.18
+            + 0.20
+            * (
+                0.5
+                + 0.5
+                * math.sin(
+                    base.y * 0.023
+                    - base.z * 0.019
+                    + 0.8 * math.sin((base.y + base.z) * 0.011)
+                )
+            )
+            for base in bases
+        ]
+    )
+    pattern = primary * (1.0 - regional_mix) + alternate * regional_mix
+    scale = float(np.std(primary) / max(float(np.std(pattern)), 1e-6))
+    pattern = np.clip(pattern * scale, -1.0, 1.0)
 
     positions = []
     for unit, base, (named_depth, _), h in zip(units, bases, named, pattern):
-        # Deep narrow sulci, broad rounded gyral crowns.
-        fold = smoothstep(0.55, -0.85, float(h))
-        medial = smoothstep(-12.0, -3.0, base.x)
-        depth = max(6.0 * fold ** 1.6, named_depth) * (1.0 - 0.75 * medial)
-        position = base - surface_normal(unit, side) * depth
+        h = oriented_secondary_field(base, float(h))
+        # Negative field values carve sulci; positive values gently inflate
+        # gyral crowns. The base surface therefore behaves like a mean cortical
+        # surface instead of the outermost gyral envelope.
+        fold = smoothstep(0.55, -0.85, h)
+        crown = smoothstep(0.18, 0.90, h)
+        medial = smoothstep(-14.0, -4.0, base.x)
+        inferior = 1.0 - smoothstep(-12.0, 4.0, base.z)
+        posterior = posterior_weight(base.y)
+        lateral = smoothstep(10.0, 34.0, -base.x)
+
+        variation = (
+            0.92
+            + 0.16 * math.sin(base.y * 0.031 + base.z * 0.047)
+            + 0.06 * math.sin((base.y - base.z) * 0.071)
+        )
+        secondary_strength = (5.4 + 0.5 * posterior - 0.8 * inferior) * (
+            1.0 - 0.82 * medial
+        )
+        secondary_depth = (
+            max(0.0, secondary_strength) * fold ** 1.7 * variation
+        )
+        crown_strength = 1.35 * (1.0 - 0.65 * medial) * (0.75 + 0.25 * lateral)
+        depth = max(secondary_depth, named_depth)
+        position = base + surface_normal(unit, side) * (crown_strength * crown - depth)
         if side == "R":
             position.x = -position.x
         positions.append(position * 0.001)
     return positions
 
 
-def snap_to_borders(units, faces):
+def snap_to_borders(units, faces, side: str):
     """Slide vertices onto region borders so that borders are not stair-stepped."""
 
     def label(u: Vector) -> int:
-        return classify_region(base_surface(u, "L") * 0.001)
+        return classify_region(base_surface(u, "L") * 0.001, hemisphere=side)
 
     labels = [label(u) for u in units]
     snapped = [u.copy() for u in units]
@@ -343,13 +477,14 @@ REGION_CENTERS = [
 ]
 
 
-def classify_region(position: Vector) -> int:
+def classify_region(position: Vector, hemisphere: str = "L") -> int:
     """Classify a metre-scale vertex into a bilateral macro-region index 0..9.
 
     Regions are nearest-neighbour territories around hand-placed macroscopic
-    centers in (lateral magnitude, anterior, superior) space. A low-frequency
-    coordinate warp makes the boundaries organic while preserving contiguous,
-    reproducible territories.
+    centers in (lateral magnitude, anterior, superior) space. Low-frequency
+    warps make the boundaries organic. Small hemisphere-specific components
+    prevent the implausible exactly mirror-symmetric parcel areas produced by a
+    single shared classifier while preserving contiguous homologous territories.
     """
     x = abs(position.x * 1000.0)
     y = position.y * 1000.0
@@ -358,6 +493,14 @@ def classify_region(position: Vector) -> int:
     xw = x + 2.5 * math.sin(y * 0.040) + 1.8 * math.sin(z * 0.060)
     yw = y + 5.0 * math.sin(z * 0.052) + 2.8 * math.sin(x * 0.071)
     zw = z + 4.0 * math.sin(y * 0.041) + 2.0 * math.sin(x * 0.057)
+    if hemisphere == "R":
+        xw += 1.6 * math.sin(y * 0.061 + 1.1)
+        yw += 2.2 * math.sin(z * 0.049 + 0.7)
+        zw += 1.4 * math.sin(x * 0.055 + 1.9)
+    else:
+        xw += 1.2 * math.sin(y * 0.052 - 0.8)
+        yw += 1.6 * math.sin(z * 0.061 - 1.4)
+        zw += 1.1 * math.sin(x * 0.047 + 0.3)
 
     best_index = 0
     best_distance = float("inf")
@@ -390,8 +533,20 @@ def create_material() -> bpy.types.Material:
     return material
 
 
+def nonadjacent_overlap_count(positions, faces) -> int:
+    tree = BVHTree.FromPolygons(positions, faces, all_triangles=True)
+    return sum(
+        1 for i, j in tree.overlap(tree) if not set(faces[i]) & set(faces[j])
+    )
+
+
 def relax_intersections(positions, faces, passes: int = 40):
-    """Locally smooth only the places where tight folds pass through each other."""
+    """Locally smooth tight folds that pass through each other.
+
+    Returns the positions plus machine-checkable quality statistics so the GLB
+    metadata and validator can prove that the exported surface is intersection
+    free, rather than assuming the fixed iteration count was enough.
+    """
     neighbours = [set() for _ in positions]
     for a, b, c in faces:
         neighbours[a].update((b, c))
@@ -399,14 +554,19 @@ def relax_intersections(positions, faces, passes: int = 40):
         neighbours[c].update((a, b))
     neighbours = [sorted(n) for n in neighbours]
 
-    for _ in range(passes):
+    smoothing_iterations = 0
+    for iteration in range(passes):
         tree = BVHTree.FromPolygons(positions, faces, all_triangles=True)
         bad = set()
         for i, j in tree.overlap(tree):
             if not set(faces[i]) & set(faces[j]):
                 bad.update(faces[i] + faces[j])
         if not bad:
-            break
+            return positions, {
+                "smoothingIterations": smoothing_iterations,
+                "remainingNonAdjacentOverlaps": 0,
+            }
+        smoothing_iterations = iteration + 1
         bad.update(n for v in list(bad) for n in neighbours[v])
         moved = {
             v: positions[v].lerp(
@@ -417,7 +577,11 @@ def relax_intersections(positions, faces, passes: int = 40):
         }
         for v, position in moved.items():
             positions[v] = position
-    return positions
+
+    return positions, {
+        "smoothingIterations": smoothing_iterations,
+        "remainingNonAdjacentOverlaps": nonadjacent_overlap_count(positions, faces),
+    }
 
 
 def create_hemisphere(
@@ -432,10 +596,11 @@ def create_hemisphere(
     # its exported normals inward.
     faces = topology_faces
     # The classifier is mirrored, so both sides share the snapped vertices.
-    units, base_labels = snap_to_borders(topology_vertices, faces)
-    positions = relax_intersections(deform_hemisphere(units, faces, side), faces)
+    units, base_labels = snap_to_borders(topology_vertices, faces, side)
+    positions, relaxation = relax_intersections(
+        deform_hemisphere(units, faces, side), faces
+    )
 
-    offset = 0 if side == "L" else 10
     offset = 0 if side == "L" else 10
     labels = [offset + base_label + 1 for base_label in base_labels]
 
@@ -484,6 +649,7 @@ def create_hemisphere(
             "y": bounds(1),
             "z": bounds(2),
         },
+        "geometry": relaxation,
     }
     return obj, counts, stats
 

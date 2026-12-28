@@ -70,9 +70,9 @@ describe('brainthree20 GLB atlas', () => {
     expect(atlas.metadata.version).toBe('0.0.1');
     expect(atlas.regions).toHaveLength(20);
     expect(atlas.regions[0]).toBe('L_frontal_pole');
-    expect(atlas.surfaces.L.nVertices).toBe(10242);
-    expect(atlas.surfaces.R.nVertices).toBe(10242);
-    expect(atlas.labels).toHaveLength(20484);
+    expect(atlas.surfaces.L.nVertices).toBe(40962);
+    expect(atlas.surfaces.R.nVertices).toBe(40962);
+    expect(atlas.labels).toHaveLength(81924);
     expect(atlas.lut.names[0]).toBe('Unknown');
     expect(atlas.lut.names).toHaveLength(21);
     expect(atlas.lut.colors).toHaveLength(21);

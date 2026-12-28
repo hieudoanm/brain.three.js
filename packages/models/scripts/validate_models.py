@@ -323,18 +323,31 @@ def validate(path: Path) -> str:
         expected_counts = {int(key): int(value) for key, value in hemi_meta.get("regionVertexCounts", {}).items()}
         require(expected_counts == actual_counts, f"{name} metadata region vertex counts mismatch")
 
+        geometry = hemi_meta.get("geometry", {})
+        require(
+            int(geometry.get("remainingNonAdjacentOverlaps", -1)) == 0,
+            f"{name} generation metadata does not prove zero non-adjacent overlaps",
+        )
+
         bounds = hemi_meta.get("boundsMillimetres", {})
         anatomical = tuple(
             (vertex[0] * 1000.0, -vertex[2] * 1000.0, vertex[1] * 1000.0)
             for vertex in positions
         )
+        axis_ranges = {}
         for axis_index, axis in enumerate(("x", "y", "z")):
             require(axis in bounds, f"{name} metadata missing {axis} bounds")
             computed = [min(v[axis_index] for v in anatomical), max(v[axis_index] for v in anatomical)]
+            axis_ranges[axis] = computed
             require(
                 all(close(computed[i], float(bounds[axis][i]), 0.002) for i in range(2)),
                 f"{name} metadata {axis} bounds mismatch",
             )
+
+        spans = {axis: values[1] - values[0] for axis, values in axis_ranges.items()}
+        require(50.0 <= spans["x"] <= 82.0, f"{name} hemispheric width is anatomically implausible")
+        require(140.0 <= spans["y"] <= 185.0, f"{name} anterior-posterior length is anatomically implausible")
+        require(85.0 <= spans["z"] <= 125.0, f"{name} cortical height is anatomically implausible")
 
         total_vertices += vertex_count
         total_faces += len(faces)
@@ -342,8 +355,8 @@ def validate(path: Path) -> str:
 
     return (
         f"[models] {path.name} ok — 2 hemispheres, {total_vertices} vertices, "
-        f"{total_faces} triangles, 20 connected regions; closed manifold geometry, "
-        f"outward winding/normals, metadata and colors consistent ({'; '.join(messages)})"
+        f"{total_faces} triangles, 20 connected regions; closed intersection-free manifold geometry, "
+        f"outward winding/normals, plausible anatomical bounds, metadata and colors consistent ({'; '.join(messages)})"
     )
 
 
