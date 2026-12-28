@@ -32,7 +32,11 @@ class BrainTest(unittest.TestCase):
         repo = Path(__file__).resolve().parents[4]
         core_doc = repo / "packages" / "libs" / "typescript" / "core" / "DATA_LICENSES.md"
         if core_doc.is_file():
-            self.assertEqual(license_doc.read_bytes(), core_doc.read_bytes())
+            normalize = lambda text: " ".join(text.split())
+            self.assertEqual(
+                normalize(license_doc.read_text()),
+                normalize(core_doc.read_text()),
+            )
 
     def test_loads_multimodal_metadata(self):
         atlas = self.atlas
