@@ -144,6 +144,7 @@ def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 7) -> di
                 "largeScalesMillimetres": {"x": 38.0, "y": 42.0, "z": 40.0},
                 "smallScalesMillimetres": {"x": 19.0, "y": 21.0, "z": 20.0},
             },
+            "dorsalAnteriorShear": 0.38,
             "centers": REGION_CENTERS,
         },
         "hemispheres": hemispheres or {},
@@ -242,25 +243,25 @@ def base_surface(unit: Vector, side: str) -> Vector:
 
 
 # Major sulci as polylines in the anatomical (y, z) plane:
-# points, depth, width (mm), and the cortical compartment they belong to.
+# points, depth, width (mm), compartment, and mediolateral sinuosity amplitude.
 # These are anatomically inspired constraints, not claims of exact anatomy.
 MAJOR_SULCI = [
     # Lateral surface: the deep fissures that organize the lateral lobes.
-    ([(34, -20), (12, -11), (-12, -2), (-32, 13)], 16.0, 3.8, "lateral"),  # Sylvian
-    ([(17, 4), (8, 20), (7, 32), (-5, 45), (-12, 68)], 8.0, 1.8, "lateral"),  # central
-    ([(31, 6), (21, 27), (19, 41), (5, 62)], 6.0, 1.6, "lateral"),  # precentral
-    ([(1, 6), (-10, 28), (-13, 40), (-28, 62)], 6.0, 1.6, "lateral"),  # postcentral
-    ([(34, -32), (8, -23), (-16, -15), (-40, 4)], 7.0, 1.8, "lateral"),  # superior temporal
-    ([(30, -42), (4, -34), (-22, -25), (-46, -8)], 5.0, 1.5, "lateral"),  # inferior temporal
-    ([(68, 25), (48, 36), (22, 45)], 5.0, 1.6, "lateral"),  # superior frontal
-    ([(66, 7), (46, 13), (27, 18)], 5.0, 1.6, "lateral"),  # inferior frontal
-    ([(-16, 39), (-37, 37), (-60, 26)], 6.0, 1.6, "lateral"),  # intraparietal
-    ([(-43, 5), (-62, 14), (-82, 20)], 4.0, 1.5, "lateral"),  # lateral occipital
+    ([(34, -20), (12, -11), (-12, -2), (-32, 13)], 16.0, 3.8, "lateral", 1.3),  # Sylvian
+    ([(17, 4), (8, 20), (7, 32), (-5, 45), (-12, 68)], 8.0, 1.8, "lateral", 2.8),  # central
+    ([(31, 6), (21, 27), (19, 41), (5, 62)], 6.0, 1.6, "lateral", 2.4),  # precentral
+    ([(1, 6), (-10, 28), (-13, 40), (-28, 62)], 6.0, 1.6, "lateral", 2.4),  # postcentral
+    ([(34, -32), (8, -23), (-16, -15), (-40, 4)], 7.0, 1.8, "lateral", 1.8),  # superior temporal
+    ([(30, -42), (4, -34), (-22, -25), (-46, -8)], 5.0, 1.5, "lateral", 2.0),  # inferior temporal
+    ([(68, 25), (48, 36), (22, 45)], 5.0, 1.6, "lateral", 2.4),  # superior frontal
+    ([(66, 7), (46, 13), (27, 18)], 5.0, 1.6, "lateral", 2.2),  # inferior frontal
+    ([(-16, 39), (-37, 37), (-60, 26)], 6.0, 1.6, "lateral", 2.5),  # intraparietal
+    ([(-43, 5), (-62, 14), (-82, 20)], 4.0, 1.5, "lateral", 2.0),  # lateral occipital
     # Medial/ventral surface: broad limbic and occipito-medial landmarks.
-    ([(42, 2), (25, 14), (5, 23), (-22, 25), (-42, 18)], 7.0, 2.0, "medial"),  # cingulate
-    ([(-35, 42), (-52, 30), (-68, 15)], 7.0, 2.0, "medial"),  # parieto-occipital
-    ([(-45, 4), (-62, -2), (-82, -6)], 6.0, 1.8, "medial"),  # calcarine
-    ([(15, -28), (-10, -31), (-42, -28), (-70, -18)], 5.0, 1.8, "medial"),  # collateral
+    ([(42, 2), (25, 14), (5, 23), (-22, 25), (-42, 18)], 7.0, 2.0, "medial", 1.5),  # cingulate
+    ([(-35, 42), (-52, 30), (-68, 15)], 7.0, 2.0, "medial", 1.4),  # parieto-occipital
+    ([(-45, 4), (-62, -2), (-82, -6)], 6.0, 1.8, "medial", 1.5),  # calcarine
+    ([(15, -28), (-10, -31), (-42, -28), (-70, -18)], 5.0, 1.8, "medial", 1.8),  # collateral
 ]
 
 
@@ -272,9 +273,15 @@ def major_sulci(base: Vector) -> tuple[float, float]:
     y = base.y + 2.5 * math.sin(base.z * 0.17)
     z = base.z + 2.0 * math.sin(base.y * 0.15)
     depth = guide = 0.0
-    for points, deep, width, compartment in MAJOR_SULCI:
+    lateral_extent = max(0.0, -base.x)
+    for index, (points, deep, width, compartment, sinuosity) in enumerate(MAJOR_SULCI):
         weight = weights[compartment]
-        d = segment_distance(y, z, points)
+        # A sulcus is not extruded perfectly straight along the cortical sheet.
+        # Low-frequency mediolateral phase shifts make each named groove snake
+        # gently while preserving continuity and deterministic reproducibility.
+        ys = y + sinuosity * math.sin(lateral_extent * 0.065 + index * 1.37)
+        zs = z + 0.55 * sinuosity * math.sin(lateral_extent * 0.052 + index * 2.11)
+        d = segment_distance(ys, zs, points)
         depth = max(depth, weight * deep * math.exp(-(d / width) ** 2))
         guide = max(guide, weight * math.exp(-(d / 2.5) ** 2))
     return depth, guide
@@ -588,6 +595,13 @@ def classify_region(position: Vector, hemisphere: str = "L") -> int:
     xw = x + 2.5 * math.sin(y * 0.040) + 1.8 * math.sin(z * 0.060)
     yw = y + 5.0 * math.sin(z * 0.052) + 2.8 * math.sin(x * 0.071)
     zw = z + 4.0 * math.sin(y * 0.041) + 2.0 * math.sin(x * 0.057)
+
+    # Central, precentral, and postcentral boundaries run obliquely posterior
+    # as they ascend the dorsal convexity. Shearing the anterior coordinate in
+    # dorsal cortex makes the nearest-center territories follow that broad
+    # anatomical direction instead of forming coronal planar partitions.
+    dorsal = smoothstep(0.0, 18.0, z)
+    yw += 0.38 * zw * dorsal
 
     # Anatomical parcel borders are not planes or low-order sinusoids. Add two
     # octaves of smooth deterministic value noise so boundaries meander across
