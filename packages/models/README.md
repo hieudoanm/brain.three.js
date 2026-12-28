@@ -28,6 +28,16 @@ neuroimaging coordinates. This is a stylized procedural macro-atlas for
 visualization development, not a validated clinical or scientific anatomical
 atlas.
 
+The current procedural morphology combines asymmetric cortical shells, petalia,
+16 named sulcal landmarks, ventral/medial sulcus localization, interfered
+mesh-diffusion labyrinths, regionally oriented secondary waves, smooth sulcal
+termination patches, and outward-rounded gyral crowns. The fold wavelength and
+crown shape are tuned against the broad, lobulated morphology of the local
+reference gyri. Macro-region territories use hemisphere-specific noise-warped
+nearest-centre classification with reference-inspired vertex shares; small
+disconnected label islands are reassigned so every semantic region remains one
+connected patch.
+
 ## uv environment
 
 The project is pinned locally by `.python-version` and locked by `uv.lock`:
@@ -61,6 +71,26 @@ every generated `atlases/*.glb` artifact to:
 
 Those copies are distributable artifacts. Do not edit them manually.
 
+## Anatomical references
+
+`references/` can contain local anatomical GLBs used as visual and quantitative
+references. They are **not** required for generation or validation and are not
+embedded in the distributed atlas. The current Visible Human/Allen reference
+inventory contains hundreds of ontology-linked anatomical structures, including
+separately modeled cortical gyri. To summarize the dimensions, ontology
+coverage, and coarse macro-region vertex-share targets derived from those gyri:
+
+```bash
+cd packages/models
+uv run python scripts/analyze_references.py
+```
+
+The reported shares are structure-mesh vertex shares, not direct measurements of
+cortical surface area or volume. They are therefore used only as coarse
+proportion targets when tuning the procedural macro-region classifier. The
+reference cortical inventory spans approximately 72 mm in hemispheric width, 166
+mm anterior-posterior, and 117 mm superior-inferior in source coordinates.
+
 ## Validate
 
 ```bash
@@ -78,9 +108,9 @@ Validation is dependency-free and checks the GLB container, embedded metadata,
 schema, LUT consistency, required attributes, metre-scale bounds, index safety,
 unit normals, outward winding, closed edge-manifold topology, spherical Euler
 characteristic, generator-reported freedom from non-adjacent mesh intersections,
-triangle quality limits, anatomically plausible hemispheric dimensions,
-region-color agreement, per-hemisphere label coverage, and connectedness of
-every region.
+triangle quality limits, per-hemisphere surface-area metadata and broad
+morphometric bounds, anatomically plausible hemispheric dimensions, region-color
+agreement, per-hemisphere label coverage, and connectedness of every region.
 
 ## Layout
 
@@ -88,5 +118,7 @@ every region.
 - `atlases/brainthree20-preview.png` — generated visual preview
 - `scripts/create_brainthree20.py` — deterministic Blender Python mesh generator
 - `scripts/generate.py` — Blender discovery, generation, and artifact copying
+- `scripts/analyze_references.py` — optional reference inventory and proportion
+  analysis
 - `scripts/validate_models.py` — dependency-free structural/geometric validation
 - `pyproject.toml`, `.python-version`, `uv.lock` — uv project configuration

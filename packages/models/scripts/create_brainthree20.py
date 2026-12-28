@@ -125,12 +125,25 @@ def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 7) -> di
                     "sulci and regionally oriented secondary waves"
                 ),
                 "namedSulci": len(MAJOR_SULCI),
-                "gyralCrownOutwardMillimetres": 1.35,
+                "gyralCrownOutwardMillimetres": 2.8,
                 "petalia": "right-frontal and left-occipital asymmetry",
                 "ventralFolding": (
                     "mediolateral phase variation creates anterior-posterior "
                     "fusiform/inferior-temporal folds"
                 ),
+                "ventralSulci": (
+                    "olfactory, collateral, and fusiform/occipitotemporal "
+                    "landmarks are mediolaterally localized"
+                ),
+                "foldScale": (
+                    "broadened mesh-diffusion wavelength and rounded gyral "
+                    "crown inflation informed by reference cortical gyri"
+                ),
+                "foldTermination": (
+                    "two-octave low-frequency patch noise smoothly fades "
+                    "secondary relief so sulci terminate and reappear"
+                ),
+                "medialFolding": "low-amplitude radial secondary folds",
                 "surfaceFiltering": "two volume-preserving Taubin smoothing pairs",
             },
         },
@@ -138,6 +151,13 @@ def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 7) -> di
             "type": "hemisphere_specific_noise_warped_weighted_nearest_center",
             "coordinateUnits": "millimetres",
             "axisWeights": {"x": 22.0, "y": 29.0, "z": 23.0},
+            "territoryScales": REGION_TERRITORY_SCALES,
+            "referenceInspiredVertexSharesPercent": REFERENCE_VERTEX_SHARES,
+            "referenceShareNote": (
+                "targets derive from cortical structure vertex counts in the "
+                "local Visible Human/Allen reference GLBs; they guide macroscopic "
+                "proportions but are not a claim of anatomical validation"
+            ),
             "boundaryNoise": {
                 "type": "deterministic_trilinear_value_noise",
                 "octaves": 2,
@@ -145,6 +165,10 @@ def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 7) -> di
                 "smallScalesMillimetres": {"x": 19.0, "y": 21.0, "z": 20.0},
             },
             "dorsalAnteriorShear": 0.38,
+            "territoryConnectivity": (
+                "small disconnected label islands are reassigned to their "
+                "dominant neighbouring macro-region"
+            ),
             "centers": REGION_CENTERS,
         },
         "hemispheres": hemispheres or {},
@@ -243,7 +267,8 @@ def base_surface(unit: Vector, side: str) -> Vector:
 
 
 # Major sulci as polylines in the anatomical (y, z) plane:
-# points, depth, width (mm), compartment, and mediolateral sinuosity amplitude.
+# points, depth, width (mm), compartment, sinuosity amplitude, and optional
+# (mediolateral center, width) localization in mm.
 # These are anatomically inspired constraints, not claims of exact anatomy.
 MAJOR_SULCI = [
     # Lateral surface: the deep fissures that organize the lateral lobes.
@@ -258,24 +283,37 @@ MAJOR_SULCI = [
     ([(-16, 39), (-37, 37), (-60, 26)], 6.0, 1.6, "lateral", 2.5),  # intraparietal
     ([(-43, 5), (-62, 14), (-82, 20)], 4.0, 1.5, "lateral", 2.0),  # lateral occipital
     # Medial/ventral surface: broad limbic and occipito-medial landmarks.
-    ([(42, 2), (25, 14), (5, 23), (-22, 25), (-42, 18)], 7.0, 2.0, "medial", 1.5),  # cingulate
-    ([(-35, 42), (-52, 30), (-68, 15)], 7.0, 2.0, "medial", 1.4),  # parieto-occipital
-    ([(-45, 4), (-62, -2), (-82, -6)], 6.0, 1.8, "medial", 1.5),  # calcarine
-    ([(15, -28), (-10, -31), (-42, -28), (-70, -18)], 5.0, 1.8, "medial", 1.8),  # collateral
+    ([(42, 2), (25, 14), (5, 23), (-22, 25), (-42, 18)], 7.0, 2.0, "medial", 1.5, (8.0, 10.0)),  # cingulate
+    ([(-35, 42), (-52, 30), (-68, 15)], 7.0, 2.0, "medial", 1.4, (10.0, 12.0)),  # parieto-occipital
+    ([(-45, 4), (-62, -2), (-82, -6)], 6.0, 1.8, "medial", 1.5, (9.0, 10.0)),  # calcarine
+    ([(15, -28), (-10, -31), (-42, -28), (-70, -18)], 5.0, 1.8, "ventral", 1.8, (18.0, 7.0)),  # collateral
+    ([(66, -24), (48, -25), (28, -21)], 4.0, 1.5, "ventral", 1.4, (14.0, 6.0)),  # olfactory
+    ([(2, -30), (-20, -33), (-48, -28), (-72, -18)], 4.5, 1.7, "ventral", 2.0, (32.0, 9.0)),  # fusiform/occipitotemporal
 ]
 
 
 def major_sulci(base: Vector) -> tuple[float, float]:
     """Return (depth in mm, guide weight) for the named sulci at a point."""
-    lateral = smoothstep(10.0, 34.0, -base.x)
+    lateral_extent = max(0.0, -base.x)
+    lateral = smoothstep(10.0, 34.0, lateral_extent)
     medial = smoothstep(-24.0, -8.0, base.x)
-    weights = {"lateral": lateral, "medial": medial}
+    ventral = (
+        (1.0 - smoothstep(-6.0, 8.0, base.z))
+        * smoothstep(4.0, 12.0, lateral_extent)
+        * (1.0 - smoothstep(60.0, 68.0, lateral_extent))
+    )
+    weights = {"lateral": lateral, "medial": medial, "ventral": ventral}
     y = base.y + 2.5 * math.sin(base.z * 0.17)
     z = base.z + 2.0 * math.sin(base.y * 0.15)
     depth = guide = 0.0
-    lateral_extent = max(0.0, -base.x)
-    for index, (points, deep, width, compartment, sinuosity) in enumerate(MAJOR_SULCI):
+    for index, entry in enumerate(MAJOR_SULCI):
+        points, deep, width, compartment, sinuosity = entry[:5]
+        x_center = x_width = None
+        if len(entry) > 5:
+            x_center, x_width = entry[5]
         weight = weights[compartment]
+        if x_center is not None:
+            weight *= math.exp(-((lateral_extent - x_center) / x_width) ** 2)
         # A sulcus is not extruded perfectly straight along the cortical sheet.
         # Low-frequency mediolateral phase shifts make each named groove snake
         # gently while preserving continuity and deterministic reproducibility.
@@ -320,11 +358,11 @@ def gyral_pattern(count: int, faces, guide, seed: int):
     guide = np.array(guide)
     h = np.random.RandomState(seed).uniform(-1.0, 1.0, count)
     for _ in range(22):
-        near = smooth(h, 10)
-        band = near - smooth(near, 30)
+        near = smooth(h, 18)
+        band = near - smooth(near, 55)
         h = np.tanh(1.6 * band / band.std())
         h = h * (1.0 - guide) - guide
-    return smooth(h, 9)
+    return smooth(h, 13)
 
 
 def mix(a: float, b: float, amount: float) -> float:
@@ -381,14 +419,22 @@ def oriented_secondary_field(base: Vector, h: float) -> float:
     posterior_pole = 1.0 - smoothstep(-92.0, -58.0, base.y)
     orientation_fade = 1.0 - 0.65 * max(anterior_pole, posterior_pole)
 
-    temporal_wave = math.sin(
-        base.z * 0.36 + base.y * 0.045 + 1.25 * math.sin(base.y * 0.045)
+    temporal_wave = 0.72 * math.sin(
+        base.z * 0.31 + base.y * 0.045 + 1.25 * math.sin(base.y * 0.045)
+    ) + 0.28 * math.sin(
+        base.z * 0.20
+        - base.y * 0.025
+        + 1.40 * math.sin(base.y * 0.031 + 1.7)
     )
-    dorsal_wave = math.sin(
-        (base.z + 0.28 * base.y) * 0.30
+    dorsal_wave = 0.72 * math.sin(
+        (base.z + 0.28 * base.y) * 0.26
         + 1.5 * math.sin(base.y * 0.037)
         + 0.8 * math.sin((-base.x + base.z) * 0.05)
         + 1.1 * math.sin(base.x * 0.075 + base.y * 0.025)
+    ) + 0.28 * math.sin(
+        (base.z + 0.16 * base.y) * 0.17
+        + 1.6 * math.sin(base.y * 0.027 - 0.6)
+        + 0.7 * math.sin((-base.x - base.z) * 0.043)
     )
     occipital_wave = math.sin(
         (base.z - 0.42 * base.y) * 0.34 + 1.7 * math.sin(base.y * 0.060)
@@ -407,17 +453,32 @@ def oriented_secondary_field(base: Vector, h: float) -> float:
     orbital_wave = math.sin(
         base.y * 0.27 + 0.9 * math.sin((-base.x) * 0.11)
     )
+    # Medial cortex folds broadly radially around the cingulate/limbic arc.
+    # The integer angular frequency keeps the pattern continuous across the
+    # atan2 branch; low-frequency phase noise prevents perfectly regular spokes.
+    medial_wall = smoothstep(-24.0, -8.0, base.x)
+    theta = math.atan2(base.z - 2.0, base.y + 2.0)
+    radial_distance = math.hypot(base.z - 2.0, base.y + 2.0)
+    radial_envelope = smoothstep(12.0, 28.0, radial_distance) * (
+        1.0 - smoothstep(58.0, 78.0, radial_distance)
+    )
+    medial_wave = math.sin(
+        theta * 12.0
+        + 1.0 * math.sin(base.y * 0.029)
+        + 0.6 * math.sin(base.z * 0.043)
+    )
 
     field = h
     field = mix(
         field,
         dorsal_wave,
-        orientation_fade * min(0.38, 0.24 * dorsal + 0.12 * frontal * dorsal),
+        orientation_fade * min(0.34, 0.22 * dorsal + 0.11 * frontal * dorsal),
     )
-    field = mix(field, temporal_wave, orientation_fade * 0.48 * temporal)
-    field = mix(field, ventral_wave, orientation_fade * 0.34 * ventral)
+    field = mix(field, temporal_wave, orientation_fade * 0.42 * temporal)
+    field = mix(field, ventral_wave, orientation_fade * 0.29 * ventral)
     field = mix(field, orbital_wave, orientation_fade * 0.14 * orbital)
     field = mix(field, occipital_wave, orientation_fade * 0.28 * posterior)
+    field = mix(field, medial_wave, 0.22 * medial_wall * radial_envelope)
     return max(-1.0, min(1.0, field))
 
 
@@ -463,7 +524,7 @@ def deform_hemisphere(units, faces, side: str) -> list[Vector]:
         # gyral crowns. The base surface therefore behaves like a mean cortical
         # surface instead of the outermost gyral envelope.
         fold = smoothstep(0.55, -0.85, h)
-        crown = smoothstep(0.18, 0.90, h)
+        crown = smoothstep(0.08, 0.62, h)
         medial = smoothstep(-14.0, -4.0, base.x)
         inferior = 1.0 - smoothstep(-12.0, 4.0, base.z)
         posterior = posterior_weight(base.y)
@@ -477,26 +538,100 @@ def deform_hemisphere(units, faces, side: str) -> list[Vector]:
             + 0.16 * math.sin(base.y * 0.031 + base.z * 0.047)
             + 0.06 * math.sin((base.y - base.z) * 0.071)
         )
+        # Real secondary sulci terminate, fade, and reappear rather than
+        # continuing as complete fingerprint-like ridges. Broad smooth noise
+        # modulates relief locally; because it is multiplicative and low
+        # frequency, groove endings taper instead of popping in or out.
+        patch_noise = 0.65 * value_noise(
+            -base.x, base.y, base.z, 42.0, 71 if side == "L" else 72
+        ) + 0.35 * value_noise(
+            -base.x, base.y, base.z, 25.0, 73 if side == "L" else 74
+        )
+        patchiness = 0.18 + 0.82 * smoothstep(-0.42, 0.20, patch_noise)
         secondary_strength = (
-            (5.4 + 0.5 * posterior + 0.2 * inferior)
-            * (1.0 - 0.90 * medial)
+            (6.0 + 0.7 * posterior + 0.3 * inferior)
+            * (1.0 - 0.84 * medial)
             * (1.0 - 0.28 * pole)
         )
         secondary_depth = (
-            max(0.0, secondary_strength) * fold ** 1.7 * variation
+            max(0.0, secondary_strength) * fold ** 1.85 * variation
         )
         crown_strength = (
-            1.35
+            2.80
             * (1.0 - 0.80 * medial)
             * (1.0 - 0.15 * pole)
             * (0.75 + 0.25 * lateral)
         )
-        depth = max(secondary_depth, named_depth)
-        position = base + surface_normal(unit, side) * (crown_strength * crown - depth)
+        depth = max(secondary_depth * patchiness, named_depth)
+        crown_modulation = 0.62 + 0.38 * patchiness
+        position = base + surface_normal(unit, side) * (
+            crown_strength * crown * crown_modulation - depth
+        )
         if side == "R":
             position.x = -position.x
         positions.append(position * 0.001)
     return positions
+
+
+def enforce_connected_territories(labels: list[int], faces) -> tuple[list[int], int]:
+    """Reassign small label islands so every macro-region is one connected patch.
+
+    Noise-warped nearest-centroid classifiers can otherwise create tiny isolated
+    vertices or peninsulas across the folded shell. A component that is detached
+    from its label's largest component is assigned to the neighbouring label that
+    occurs most often around it. Because the component itself is connected and
+    touches that neighbouring territory, this preserves connectivity instead of
+    merely smoothing labels away at random.
+    """
+    adjacency = [set() for _ in labels]
+    for a, b, c in faces:
+        adjacency[a].update((b, c))
+        adjacency[b].update((a, c))
+        adjacency[c].update((a, b))
+
+    cleaned = list(labels)
+    reassigned = 0
+    for label in sorted(set(labels)):
+        members = {index for index, value in enumerate(cleaned) if value == label}
+        if not members:
+            continue
+        components = []
+        seen = set()
+        for seed in sorted(members):
+            if seed in seen:
+                continue
+            stack = [seed]
+            seen.add(seed)
+            component = []
+            while stack:
+                vertex = stack.pop()
+                component.append(vertex)
+                for neighbour in adjacency[vertex]:
+                    if neighbour in members and neighbour not in seen:
+                        seen.add(neighbour)
+                        stack.append(neighbour)
+            components.append(component)
+        if len(components) == 1:
+            continue
+        components.sort(key=len, reverse=True)
+        for component in components[1:]:
+            component_set = set(component)
+            neighbour_votes: dict[int, int] = {}
+            for vertex in component:
+                for neighbour in adjacency[vertex]:
+                    neighbour_label = cleaned[neighbour]
+                    if neighbour_label != label:
+                        neighbour_votes[neighbour_label] = neighbour_votes.get(neighbour_label, 0) + 1
+            if not neighbour_votes:
+                continue
+            replacement = max(
+                sorted(neighbour_votes),
+                key=lambda candidate: neighbour_votes[candidate],
+            )
+            for vertex in component:
+                cleaned[vertex] = replacement
+            reassigned += len(component_set)
+    return cleaned, reassigned
 
 
 def snap_to_borders(units, faces, side: str):
@@ -505,7 +640,9 @@ def snap_to_borders(units, faces, side: str):
     def label(u: Vector) -> int:
         return classify_region(base_surface(u, "L") * 0.001, hemisphere=side)
 
-    labels = [label(u) for u in units]
+    labels, reassigned = enforce_connected_territories(
+        [label(u) for u in units], faces
+    )
     snapped = [u.copy() for u in units]
     moved = set()
     edges = sorted({tuple(sorted((f[i], f[i - 1]))) for f in faces for i in range(3)})
@@ -522,7 +659,7 @@ def snap_to_borders(units, faces, side: str):
         v, t = (a, lo) if lo < 0.5 else (b, hi)
         snapped[v] = units[a].lerp(units[b], t).normalized()
         moved.add(v)
-    return snapped, labels
+    return snapped, labels, reassigned
 
 
 def lattice_hash(ix: int, iy: int, iz: int, seed: int) -> float:
@@ -566,17 +703,48 @@ def value_noise(x: float, y: float, z: float, scale: float, seed: int) -> float:
 
 
 REGION_CENTERS = [
-    (18.0, 72.0, 12.0),   # frontal_pole
-    (46.0, 38.0, 28.0),   # dorsolateral_frontal
-    (26.0, 38.0, -20.0),  # orbitofrontal
-    (48.0, 3.0, 34.0),    # sensorimotor
-    (38.0, -38.0, 36.0),  # superior_parietal
-    (55.0, -34.0, 8.0),   # inferior_parietal
-    (20.0, -78.0, 8.0),   # occipital
-    (56.0, 8.0, -4.0),    # superior_temporal
-    (50.0, -12.0, -30.0), # inferior_temporal
-    (7.0, -5.0, 12.0),    # medial_cortical
+    (20.0, 78.0, 5.0),    # frontal_pole
+    (44.0, 42.0, 28.0),   # dorsolateral_frontal
+    (25.0, 48.0, -24.0),  # orbitofrontal
+    (45.0, 0.0, 32.0),    # sensorimotor
+    (35.0, -38.0, 38.0),  # superior_parietal
+    (55.0, -35.0, 8.0),   # inferior_parietal
+    (20.0, -78.0, 5.0),   # occipital
+    (56.0, 5.0, -5.0),    # superior_temporal
+    (48.0, -8.0, -32.0),  # inferior_temporal
+    (8.0, -5.0, 10.0),    # medial_cortical
 ]
+
+# Larger scales enlarge a center's nearest-neighbour territory. Equal-radius
+# Voronoi territories cannot reproduce the markedly different sizes of cortical
+# macro-regions. These values were tuned against the vertex-share distribution
+# of the Visible Human/Allen cortical gyri in references/, while keeping the
+# centers themselves in anatomically plausible locations.
+REGION_TERRITORY_SCALES = [
+    0.44,   # frontal_pole: small anterior cap
+    1.232,  # dorsolateral_frontal: large superior/middle/inferior frontal territory
+    0.686,  # orbitofrontal
+    1.393,  # sensorimotor: precentral, postcentral, and paracentral continuation
+    1.1025, # superior_parietal
+    1.015,  # inferior_parietal
+    0.811,  # occipital
+    1.1307, # superior_temporal
+    0.9795, # inferior_temporal
+    0.711,  # medial_cortical
+]
+
+REFERENCE_VERTEX_SHARES = {
+    "frontal_pole": 2.3,
+    "dorsolateral_frontal": 22.9,
+    "orbitofrontal": 5.6,
+    "sensorimotor": 13.4,
+    "superior_parietal": 9.9,
+    "inferior_parietal": 6.5,
+    "occipital": 14.6,
+    "superior_temporal": 5.2,
+    "inferior_temporal": 11.7,
+    "medial_cortical": 8.0,
+}
 
 
 def classify_region(position: Vector, hemisphere: str = "L") -> int:
@@ -628,11 +796,13 @@ def classify_region(position: Vector, hemisphere: str = "L") -> int:
     best_distance = float("inf")
     for index, (cx, cy, cz) in enumerate(REGION_CENTERS):
         # x extent is narrower than the anterior/posterior extent, so each
-        # axis gets its own weight. These weights intentionally favor broad,
-        # contiguous territories over small fragmented patches.
-        dx = (xw - cx) / 22.0
-        dy = (yw - cy) / 29.0
-        dz = (zw - cz) / 23.0
+        # axis gets its own weight. Region scales then account for the very
+        # different sizes of anatomical macro-territories. Larger scales make
+        # normalized distances smaller and therefore enlarge the territory.
+        scale = REGION_TERRITORY_SCALES[index]
+        dx = (xw - cx) / (22.0 * scale)
+        dy = (yw - cy) / (29.0 * scale)
+        dz = (zw - cz) / (23.0 * scale)
         distance = dx * dx + dy * dy + dz * dz
         if distance < best_distance:
             best_distance = distance
@@ -754,7 +924,9 @@ def create_hemisphere(
     # its exported normals inward.
     faces = topology_faces
     # Both sides share the icosphere topology but use hemisphere-specific classifiers.
-    units, base_labels = snap_to_borders(topology_vertices, faces, side)
+    units, base_labels, territory_reassigned = snap_to_borders(
+        topology_vertices, faces, side
+    )
     positions, surface_smoothing = taubin_smooth(
         deform_hemisphere(units, faces, side), faces
     )
@@ -798,10 +970,19 @@ def create_hemisphere(
         values = [position[axis] * 1000.0 for position in positions]
         return [round(min(values), 3), round(max(values), 3)]
 
+    surface_area_mm2 = sum(
+        (positions[b] - positions[a]).cross(positions[c] - positions[a]).length
+        * 0.5
+        * 1_000_000.0
+        for a, b, c in faces
+    )
+
     stats = {
         "node": name,
         "vertexCount": len(positions),
         "faceCount": len(faces),
+        "surfaceAreaSquareMillimetres": round(surface_area_mm2, 1),
+        "territoryReassignedVertices": territory_reassigned,
         "labelRange": [offset + 1, offset + 10],
         "regionVertexCounts": {str(label): counts[label] for label in sorted(counts)},
         "boundsMillimetres": {

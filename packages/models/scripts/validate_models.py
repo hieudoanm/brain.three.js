@@ -338,6 +338,19 @@ def validate(path: Path) -> str:
         require(max(maximum_angles) <= 170.0, f"{name} contains triangle angles above 170 degrees")
         require(max(edge_lengths) * 1000.0 <= 7.0, f"{name} contains triangle edges above 7 mm")
         require(min(triangle_areas) * 1_000_000.0 >= 0.02, f"{name} contains triangle areas below 0.02 mm²")
+        surface_area_mm2 = sum(triangle_areas) * 1_000_000.0
+        require(
+            40_000.0 <= surface_area_mm2 <= 110_000.0,
+            f"{name} surface area is outside the expected procedural macro-surface range",
+        )
+        reported_area = metadata.get("hemispheres", {}).get(hemi, {}).get(
+            "surfaceAreaSquareMillimetres"
+        )
+        require(
+            isinstance(reported_area, (int, float))
+            and close(surface_area_mm2, float(reported_area), 0.1),
+            f"{name} metadata surface area mismatch",
+        )
 
         center = tuple(sum(vertex[axis] for vertex in positions) / vertex_count for axis in range(3))
         outward = sum(
@@ -358,6 +371,25 @@ def validate(path: Path) -> str:
         actual_counts = {label: labels.count(label) for label in sorted(expected)}
         expected_counts = {int(key): int(value) for key, value in hemi_meta.get("regionVertexCounts", {}).items()}
         require(expected_counts == actual_counts, f"{name} metadata region vertex counts mismatch")
+
+        reference_shares = metadata.get("classifier", {}).get(
+            "referenceInspiredVertexSharesPercent", {}
+        )
+        require(
+            len(reference_shares) == 10,
+            "classifier metadata must contain ten reference-inspired shares",
+        )
+        for label in sorted(expected):
+            base_name = region_by_id[label].get("baseName")
+            require(
+                isinstance(reference_shares.get(base_name), (int, float)),
+                f"classifier metadata missing reference share for {base_name}",
+            )
+            actual_share = 100.0 * actual_counts[label] / vertex_count
+            require(
+                abs(actual_share - float(reference_shares[base_name])) <= 1.5,
+                f"{name} {base_name} vertex share diverges from the reference-guided target",
+            )
 
         geometry = hemi_meta.get("geometry", {})
         require(
@@ -392,7 +424,7 @@ def validate(path: Path) -> str:
     return (
         f"[models] {path.name} ok — 2 hemispheres, {total_vertices} vertices, "
         f"{total_faces} triangles, 20 connected regions; closed intersection-free manifold geometry, "
-        f"outward winding/normals, quality triangles, plausible anatomical bounds, "
+        f"outward winding/normals, quality triangles, consistent surface area, anatomical bounds, and reference-guided proportions, "
         f"metadata and colors consistent ({'; '.join(messages)})"
     )
 
