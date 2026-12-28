@@ -5,6 +5,7 @@ out/
 *.tsbuildinfo
 .turbo
 .husky/_/
+*.patch
 
 # tracers
 .tracers/cache/

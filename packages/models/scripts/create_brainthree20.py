@@ -25,7 +25,8 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
 
 ATLAS_ID = "brainthree20"
 ATLAS_VERSION = "0.0.1"
@@ -95,7 +96,7 @@ REGIONS = region_table()
 REGION_BY_ID = {entry["id"]: entry for entry in REGIONS}
 
 
-def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 6) -> dict:
+def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 7) -> dict:
     dense_names = ["Unknown"]
     dense_colors = [[1.0, 1.0, 1.0]]
     for region in REGIONS:
@@ -178,118 +179,107 @@ def icosphere_topology(subdivisions: int) -> tuple[list[Vector], list[tuple[int,
     return vertices, faces
 
 
+def segment_distance(y: float, z: float, points) -> float:
+    """Distance in the lateral (y, z) plane to a polyline."""
+    best = float("inf")
+    for (ay, az), (by, bz) in zip(points, points[1:]):
+        dy, dz = by - ay, bz - az
+        t = clamp(((y - ay) * dy + (z - az) * dz) / (dy * dy + dz * dz))
+        best = min(best, math.hypot(y - ay - t * dy, z - az - t * dz))
+    return best
+
+
+def base_surface(unit: Vector, side: str) -> Vector:
+    """Smooth (unfolded) hemisphere in millimetres, in left-side coordinates."""
+    u = unit.normalized()
+    ux, uy, uz = (-u.x if side == "R" else u.x), u.y, u.z
+
+    # Domed lateral face, flat medial wall (the longitudinal fissure).
+    x = -25.0 - 43.0 * (-ux) if ux < 0.0 else -25.0 + 23.0 * ux ** 0.35
+    y = -4.0 + (80.0 if uy >= 0.0 else 88.0) * uy
+    z = 4.0 + (62.0 if uz >= 0.0 else 40.0) * uz
+
+    # Narrower frontal and occipital poles, measured from the medial wall.
+    width = 1.0 - 0.16 * smoothstep(20.0, 76.0, y) - 0.20 * smoothstep(-35.0, -92.0, y)
+    x = -2.0 + (x + 2.0) * width
+
+    low = smoothstep(0.05, 0.75, -uz)
+    out = smoothstep(0.05, 0.65, -ux)
+    # Temporal lobe hangs below the frontal lobe, with its pole facing forward.
+    temporal = math.exp(-((y - 8.0) / 34.0) ** 2) * low * out
+    z -= 17.0 * temporal
+    x -= 5.0 * temporal
+    # Hollow orbital surface and a raised underside at the back.
+    z += 9.0 * low * math.exp(-((y - 54.0) / 24.0) ** 2)
+    z += 8.0 * low * math.exp(-((y + 62.0) / 28.0) ** 2)
+    return Vector((x, y, z))
+
+
+def fold_field(p: Vector) -> float:
+    """Domain-warped Perlin noise; its zero crossings become sulci."""
+    def sample(q: Vector) -> float:
+        return noise.noise(q, noise_basis="PERLIN_ORIGINAL")
+
+    q = p / 24.0
+    warp = Vector((
+        sample(q + Vector((11.3, 2.1, 7.7))),
+        sample(q + Vector((3.9, 17.2, 1.4))),
+        sample(q + Vector((8.6, 5.5, 13.8))),
+    ))
+    # Compressing y less than x/z elongates folds, so they do not look spotty.
+    r = Vector((p.x / 15.0, p.y / 18.0, p.z / 14.0)) + warp * 0.55
+    return sample(r)
+
+
+def sulcus_depth(p: Vector) -> float:
+    """Millimetres to carve at a point on the smooth surface."""
+    value = fold_field(p)
+    step = 0.5
+    gradient = Vector((
+        fold_field(p + Vector((step, 0, 0))) - value,
+        fold_field(p + Vector((0, step, 0))) - value,
+        fold_field(p + Vector((0, 0, step))) - value,
+    )) / step
+    # Dividing by the gradient gives sulci of roughly constant width.
+    distance = abs(value) / max(gradient.length, 0.025)
+    groove = math.exp(-(distance / 1.7) ** 2)
+    shoulder = math.exp(-distance / 3.5)  # rounds the neighbouring gyri
+    return 4.6 * groove + 1.8 * shoulder
+
+
 def deform_unit_vertex(unit: Vector, side: str) -> Vector:
-    """Map one unit-sphere vertex to a stylized cortical hemisphere.
+    """Map one unit-sphere vertex to a folded cortical hemisphere (metres)."""
+    base = base_surface(unit, side)
 
-    The construction starts from an asymmetric ellipsoid in millimetres:
-    long posterior-anterior axis, flattened inferior surface, shorter medial
-    radius, wider lateral surface. Low-frequency deterministic waves then add
-    cortical folds, with two broader grooves suggesting central and Sylvian
-    fissures. Right-side vertices use a mirrored base plus a small independent
-    phase so the atlas is organic without becoming random.
-    """
-    ux, uy, uz = unit.x, unit.y, unit.z
-    phase = 0.0 if side == "L" else 0.37
+    # Surface normal of the smooth shape, so folds are carved perpendicularly.
+    u = unit.normalized()
+    t1 = u.orthogonal().normalized()
+    t2 = u.cross(t1)
+    e = 0.01
+    normal = (base_surface(u + t1 * e, side) - base_surface(u - t1 * e, side)).cross(
+        base_surface(u + t2 * e, side) - base_surface(u - t2 * e, side)
+    ).normalized()
+    if normal.dot(base - Vector((-25.0, -4.0, 4.0))) < 0.0:
+        normal.negate()
 
-    # Build the gross shape in left-hemisphere coordinates first. Mirroring
-    # the x input for the right hemisphere makes both sides share the same
-    # broad proportions before their small phase differences are applied.
-    if side == "R":
-        ux = -ux
+    y, z = base.y, base.z
+    lateral = smoothstep(18.0, 42.0, -base.x)
+    offset = Vector((0.0, 0.0, 0.0)) if side == "L" else Vector((1.7, 2.3, 0.9))
 
-    # Asymmetric left-hemisphere ellipsoid, in millimetres. The medial edge is
-    # near x=-6 and the lateral edge near x=-64, leaving a visible longitudinal
-    # fissure after mirroring.
-    x = -25.0 - 45.0 * (-ux) if ux < 0.0 else -25.0 + 19.0 * ux
-    y = -2.0 + (82.0 * uy if uy >= 0.0 else 91.0 * uy)
-    z = 2.0 + (62.0 * uz if uz >= 0.0 else 50.0 * uz)
+    sylvian_d = segment_distance(y, z, [(34, -20), (12, -11), (-12, -2), (-30, 12)])
+    sylvian = lateral * math.exp(-(sylvian_d / 3.8) ** 2)
+    central_y = y + 3.5 * math.sin(z * 0.16)
+    central_d = segment_distance(central_y, z, [(17, 4), (6, 30), (-8, 50), (-14, 68)])
+    central = smoothstep(8.0, 24.0, -base.x) * math.exp(-(central_d / 2.2) ** 2)
 
-    # Shape the width profile before any fold displacement. The maximum width
-    # is parietal; the frontal pole stays rounded and the occipital pole tapers
-    # more strongly. Scaling around the medial wall preserves the longitudinal
-    # fissure instead of shrinking the whole hemisphere toward x=0.
-    parietal_width = math.exp(-((y + 8.0) / 52.0) ** 2)
-    frontal_taper = 1.0 - 0.10 * math.exp(-((y - 72.0) / 24.0) ** 2)
-    occipital_taper = 1.0 - 0.22 * math.exp(-((y + 82.0) / 22.0) ** 2)
-    width_scale = (0.82 + 0.18 * parietal_width) * frontal_taper * occipital_taper
-    x = -6.0 - max(0.0, -x - 6.0) * width_scale
-    if z < -28.0:
-        z = -28.0 + (z + 28.0) * 0.76
+    # Shallower folding on the medial wall keeps it clear of the midline.
+    medial = smoothstep(-12.0, -3.0, base.x)
+    depth = sulcus_depth(base + offset) * (1.0 - 0.7 * medial)
+    depth = max(depth, 13.0 * sylvian, 7.5 * central)
 
-    lateral01 = clamp((abs(x) - 6.0) / 58.0)
-
-    # Inferolateral temporal expansion. This breaks the simple ellipsoid
-    # silhouette and gives each hemisphere a visible temporal lobe.
-    temporal = (
-        smoothstep(0.30, 0.82, lateral01)
-        * math.exp(-((y - 8.0) / 38.0) ** 2)
-        * math.exp(-((z + 12.0) / 22.0) ** 2)
-    )
-    x -= 9.5 * temporal
-    z -= 7.2 * temporal
-
-    direction = Vector((ux, uy, uz)).normalized()
-    position = Vector((x, y, z))
-    xa = abs(x)
-
-    # Cortical folding is mostly subtractive: broad gyri remain close to the
-    # base surface while narrow curving bands are carved inward as sulci.
-    # Many real sulci run roughly anterior-posterior, so the dominant phases
-    # depend on lateral/superior position rather than producing uniform coronal
-    # stripes. A small high-frequency ripple keeps the gyri organic without
-    # turning the surface into noise blobs.
-    dorsal = smoothstep(-18.0, 2.0, z)
-    lateral = smoothstep(0.22, 0.62, lateral01)
-    warp = (
-        math.sin(y * 0.047 + phase) * 1.35
-        + math.sin(z * 0.061 - phase * 0.6) * 0.70
-        + math.sin(xa * 0.043 + y * 0.018) * 0.45
-    )
-    longitudinal1 = narrow_groove(xa * 0.27 + z * 0.12 + warp + phase * 0.3)
-    longitudinal2 = narrow_groove(xa * 0.18 - z * 0.21 - warp * 0.8 + phase)
-    oblique = narrow_groove(y * 0.18 + z * 0.09 + math.sin(xa * 0.040) * 1.5)
-    micro = narrow_groove((xa + z) * 0.23 + y * 0.05 + math.sin(y * 0.10) * 0.5)
-    carve = min(
-        1.0,
-        longitudinal1 * 0.68 * max(dorsal, 0.55 * lateral)
-        + longitudinal2 * 0.52 * max(lateral, 0.28)
-        + oblique * 0.22 * max(dorsal, 0.25)
-        + micro * 0.12,
-    )
-    position -= direction * (carve * (4.45 + 0.90 * lateral01))
-
-    ripple = (
-        math.sin(y * 0.73 + math.sin(xa * 0.31) + phase)
-        * math.sin(z * 0.67 - xa * 0.17)
-    )
-    position += direction * (0.34 * ripple)
-
-    # Central-sulcus-like groove on the dorsolateral surface.
-    central_y = y + 3.0 * math.sin(z * 0.04 + phase)
-    central = (
-        math.exp(-((central_y - 6.0) / 9.0) ** 2)
-        * smoothstep(0.35, 0.80, lateral01)
-        * smoothstep(2.0, 18.0, z)
-    )
-    position -= direction * (3.8 * central)
-
-    # Sylvian-fissure-like horizontal groove on the lateral surface. In the
-    # left-shaped coordinate system, inward is positive x.
-    x, y, z = position.x, position.y, position.z
-    sylvian = (
-        math.exp(-((z - 3.0) / 7.0) ** 2)
-        * math.exp(-((y - 10.0) / 36.0) ** 2)
-        * smoothstep(0.55, 0.92, lateral01)
-    )
-    x += 5.8 * sylvian
-    z += 1.0 * sylvian
-    position = Vector((x, y, z))
-
+    position = base - normal * depth
     if side == "R":
         position.x = -position.x
-
-    # glTF uses metre-scale units. Keep the generated millimetre semantics in
-    # metadata and write correct real-world dimensions to the GLB.
     return position * 0.001
 
 
@@ -354,6 +344,36 @@ def create_material() -> bpy.types.Material:
     return material
 
 
+def relax_intersections(positions, faces, passes: int = 40):
+    """Locally smooth only the places where tight folds pass through each other."""
+    neighbours = [set() for _ in positions]
+    for a, b, c in faces:
+        neighbours[a].update((b, c))
+        neighbours[b].update((a, c))
+        neighbours[c].update((a, b))
+    neighbours = [sorted(n) for n in neighbours]
+
+    for _ in range(passes):
+        tree = BVHTree.FromPolygons(positions, faces, all_triangles=True)
+        bad = set()
+        for i, j in tree.overlap(tree):
+            if not set(faces[i]) & set(faces[j]):
+                bad.update(faces[i] + faces[j])
+        if not bad:
+            break
+        bad.update(n for v in list(bad) for n in neighbours[v])
+        moved = {
+            v: positions[v].lerp(
+                sum((positions[n] for n in neighbours[v]), Vector()) / len(neighbours[v]),
+                0.5,
+            )
+            for v in sorted(bad)
+        }
+        for v, position in moved.items():
+            positions[v] = position
+    return positions
+
+
 def create_hemisphere(
     name: str,
     side: str,
@@ -367,9 +387,14 @@ def create_hemisphere(
     # already produces outward-facing normals; reversing the right shell turns
     # its exported normals inward.
     faces = topology_faces
+    positions = relax_intersections(positions, faces)
 
     offset = 0 if side == "L" else 10
-    labels = [offset + classify_region(position) + 1 for position in positions]
+    # Classify the smooth surface so that folds do not fray region borders.
+    labels = [
+        offset + classify_region(base_surface(vertex, side) * 0.001) + 1
+        for vertex in topology_vertices
+    ]
 
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(v) for v in positions], [], faces)
@@ -465,6 +490,7 @@ def add_preview_scene() -> None:
         scene.render.engine = "BLENDER_EEVEE"
     except Exception:
         scene.render.engine = "BLENDER_WORKBENCH"
+    scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x = 1000
     scene.render.resolution_y = 700
     scene.render.resolution_percentage = 100
@@ -472,17 +498,17 @@ def add_preview_scene() -> None:
     scene.render.film_transparent = False
     scene.world.color = (0.025, 0.025, 0.035)
 
-    bpy.ops.object.camera_add(location=(0.34, 0.12, 0.15))
+    bpy.ops.object.camera_add(location=(-0.44, 0.13, 0.09))
     camera = bpy.context.active_object
-    target = Vector((0.0, 0.0, 0.0))
+    target = Vector((0.0, -0.004, 0.004))
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera.data.lens = 58
     scene.camera = camera
 
     for location, energy, size in (
-        ((0.24, -0.16, 0.42), 22.0, 0.35),
-        ((-0.30, 0.04, 0.18), 13.0, 0.32),
-        ((0.04, -0.36, -0.04), 8.0, 0.30),
+        ((-0.24, 0.20, 0.36), 2.6, 0.12),
+        ((-0.34, -0.22, 0.02), 0.45, 0.40),
+        ((0.10, -0.30, 0.22), 1.8, 0.20),
     ):
         bpy.ops.object.light_add(type="AREA", location=location)
         light = bpy.context.active_object
@@ -508,7 +534,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=default_out, help="output GLB path")
     parser.add_argument("--preview", type=Path, default=None, help="optional PNG preview path")
-    parser.add_argument("--subdivisions", type=int, default=6, choices=range(2, 8), help="icosphere subdivision level")
+    parser.add_argument("--subdivisions", type=int, default=7, choices=range(2, 8), help="icosphere subdivision level")
     parser.add_argument("--save-blend", type=Path, default=None, help="optional source .blend path")
     return parser.parse_args(argv)
 

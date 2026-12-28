@@ -308,7 +308,9 @@ def validate(path: Path) -> str:
             dot(sub(vertex, center), normal) > 0.0
             for vertex, normal in zip(positions, normals)
         )
-        require(outward / vertex_count >= 0.99, f"{name} normals do not point outward")
+        # Folded cortex is not star-shaped: sulcal walls can face the centre.
+        # Signed volume above checks winding; this catches flipped normals.
+        require(outward / vertex_count >= 0.80, f"{name} normals do not point outward")
 
         validate_label_connectivity(labels, faces, expected, name)
 
