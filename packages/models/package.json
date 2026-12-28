@@ -1,0 +1,26 @@
+{
+  "name": "@brain.three.js/models",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared Blender-generated brain atlas models for brain.three.js TypeScript and Python libraries",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./atlases/*": "./atlases/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "atlases",
+    "scripts",
+    "README.md"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "test": "node scripts/validate-models.mjs"
+  },
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  }
+}

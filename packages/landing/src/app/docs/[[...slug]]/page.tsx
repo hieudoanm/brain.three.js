@@ -57,44 +57,12 @@ const SECTIONS: { href: string; title: string; blurb: string }[] = [
   {
     href: '/docs/guides/assets/',
     title: 'Assets & atlases',
-    blurb:
-      'Bundled atlases, heavy tract atlases, custom conversions and baseUrl.',
-  },
-  {
-    href: '/docs/guides/volumes/',
-    title: 'Volumes & workers',
-    blurb:
-      'NIfTI input, Web Worker sampling/projection and voxelwise extraction.',
+    blurb: 'The self-contained brainthree20 GLB, hosting layout, and caveats.',
   },
   {
     href: '/docs/plots/core/cortical/',
     title: 'plotCortical',
-    blurb: 'Surface parcellations and vertex data on cortical meshes.',
-  },
-  {
-    href: '/docs/plots/core/vertexwise/',
-    title: 'plotVertexwise',
-    blurb: 'Per-vertex scalar meshes — stats maps on the cortex.',
-  },
-  {
-    href: '/docs/plots/core/subcortical/',
-    title: 'plotSubcortical',
-    blurb: 'Deep-gray structures from aseg, musus, brainnetome and more.',
-  },
-  {
-    href: '/docs/plots/core/connectome/',
-    title: 'plotConnectome',
-    blurb: 'Region centroids joined by weighted connectivity edges.',
-  },
-  {
-    href: '/docs/plots/core/tracts/',
-    title: 'plotTracts',
-    blurb: 'Streamline tractograms as wide lines with per-tract data.',
-  },
-  {
-    href: '/docs/plots/core/voxelwise/',
-    title: 'plotVoxelwise',
-    blurb: 'Nested isosurfaces extracted from NIfTI volumes.',
+    blurb: 'Categorical and region-wise rendering of GLB cortical atlases.',
   },
   {
     href: '/docs/plots/react/cortical/',
@@ -125,12 +93,12 @@ const SECTIONS: { href: string; title: string; blurb: string }[] = [
   {
     href: '/docs/reference/api/',
     title: 'API reference',
-    blurb: 'Every export: plot handles, loaders, projection helpers.',
+    blurb: 'Plot, resource, GLB loading, colormap, and asset-url exports.',
   },
   {
     href: '/docs/reference/atlases/',
     title: 'Atlases & data',
-    blurb: 'The bundled atlas catalog and how region names map to data.',
+    blurb: 'The brainthree20 atlas catalog entry and accuracy caveats.',
   },
 ];
 

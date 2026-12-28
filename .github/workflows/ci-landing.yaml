@@ -14,6 +14,7 @@ on:
       - 'turbo.json'
       - 'package.json'
       - 'packages/libs/**'
+      - 'packages/models/**'
       - 'assets/**'
   pull_request:
     paths:
@@ -24,6 +25,7 @@ on:
       - 'turbo.json'
       - 'package.json'
       - 'packages/libs/**'
+      - 'packages/models/**'
       - 'assets/**'
   workflow_dispatch:
 

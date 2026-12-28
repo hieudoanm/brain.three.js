@@ -4,7 +4,7 @@ import GalleryClient from './gallery-client';
 export const metadata: Metadata = {
   title: 'Gallery',
   description:
-    'Every visualisation brain.three.js can render — cortical parcellations, vertex-wise maps, subcortical structures, connectomes, tractograms, and voxelwise volumes. Each card is a live WebGL plot.',
+    'Live visualisations of the independent brainthree20 GLB cortical atlas rendered by brain.three.js. Each card is a live WebGL plot.',
   alternates: { canonical: '/gallery/' },
 };
 

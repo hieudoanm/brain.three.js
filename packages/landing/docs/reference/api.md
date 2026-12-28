@@ -1,103 +1,47 @@
-Complete export surface of `@brain.three.js/core`. Signatures are abbreviated — see each [plot page](/docs/plots/core/cortical/) for full option tables.
-
-## Plot functions
+## Plot
 
 ```ts
 plotCortical(container, options?: CorticalOptions): Promise<PlotHandle>
-plotVertexwise(container, options: VertexwiseOptions): Promise<PlotHandle>
-plotSubcortical(container, options?: SubcorticalOptions): Promise<PlotHandle>
-plotConnectome(container, options: ConnectomeOptions): Promise<PlotHandle>
-plotTracts(container, options?: TractOptions): Promise<PlotHandle>
-plotVoxelwise(container, options: VoxelwiseOptions): Promise<PlotHandle>
 ```
 
-All return `PlotHandle` (`element`, `update()`, `toPNG()`, `dispose()`) except `plotSubcortical` with `plotRegionsSeparately: true`, which resolves to `Promise<string[]>` of PNG data URLs.
+Renders the embedded surfaces of a GLB cortical atlas. Options are documented in [plotCortical](/docs/plots/core/cortical/) and [shared options](/docs/reference/options/).
 
-## Data loaders
+## Resources
 
 ```ts
-getAvailableResources(category?, source?): Promise<Record<string,string[]> | string[]>
-// categories: 'cortical' | 'subcortical' | 'tracts' | 'bmesh' | 'label' | 'colormaps'
-
-getAtlasRegions(atlas, category, source?): Promise<string[]>
-// category: 'cortical' | 'subcortical' | 'tracts' | 'bmesh' | 'label'
-
-loadSubcorticalAtlas(name, source?): Promise<SubcorticalData>
-// → { regions: string[], meshes: Record<string, SurfaceData> }
-
-loadTractAtlas(name, source?): Promise<TractAtlasData>
-// → { regions: string[], tracts: Record<string, TractData> }
-// TractData: { points, offsets, tangents, nStreamlines, nPoints }
-
-loadBmeshSurfaces(name?, source?): Promise<BmeshSurfaces>
-// → { L, R } of { positions, faces, nVertices }
-
-fetchLut(name, source?): Promise<LutTable>   // colormap/label LUT
+getAvailableResources(category?: 'cortical' | 'colormaps', assets?): Promise<Record<string, string[]> | string[]>
+getAtlasRegions(atlas?: string, category?: 'cortical', assets?): Promise<string[]>
+fetchLut(atlas?: string, assets?): Promise<LutTable>
 ```
 
-## Volume pipeline
+Inspect available GLB atlases, region order, and embedded lookup tables.
+
+## GLB loading
 
 ```ts
-parseNifti(input: ArrayBuffer | Uint8Array): Promise<NiftiVolume>
-// → { data, shape, affine, datatypeCode, sclSlope, sclInter }
-
-projectVol2Surf(nii, options?: ProjectVol2SurfOptions): Promise<ProjectedSurface>
-// → { lh, rh, affine } — per-vertex values on a bmesh
-
-sampleVolumeAtPoints(nii, points, interpolation?, assets?): Promise<{ data, affine }>
-
-projectVol2Tract(nii, tract, options?): Promise<Float32Array>
-projectVol2TractAtlas(nii, atlas?, options?): Promise<Record<string, Float32Array>>
-
-extractVoxelwise(nii, opts?, assets?): Promise<VoxelExtractionResult>
-// low-level voxel extraction without rendering
+loadGlbCorticalAtlas(atlas?, baseUrl): Promise<GlbCorticalAtlas>
+parseGlbCorticalAtlas(arrayBuffer): GlbCorticalAtlas
+parseGlb(arrayBuffer): GlbDocument
 ```
 
-## Assets
+Dependency-free glTF Binary loading used internally and available for custom tooling. The parser reads the JSON chunk, binary accessors, `_REGION` labels, embedded LUT/metadata, positions, and triangle indices.
+
+## Colormaps
 
 ```ts
-fetchManifest(source?): Promise<Manifest>
-fetchAsset(base, path): Promise<ArrayBuffer>
-fetchJson<T>(base, path): Promise<T>
+availableColormaps(): string[]
+loadColormap(name): Promise<ColormapTable>
+sampleColormap(table, t, out, offset): void
+```
+
+Built-in 256-entry RGBA tables: `coolwarm`, `viridis`, `plasma`, `greys`, `gray`.
+
+## Asset URLs
+
+```ts
 assetBase(source?): string
 defaultAssetBase(): string
-defaultWorkerBase(): string
 resolveAssetUrl(base, path): string
-resolveWorkerUrl(emittedUrl, source?): string
-type AssetSource = { baseUrl?: string; manifest?: Manifest }
 ```
 
-## Types
-
-```ts
-(PlotHandle,
-  Size,
-  StyleName,
-  ViewName,
-  ViewConfig,
-  ViewsOption,
-  CorticalOptions,
-  ProcVertices,
-  VertexwiseOptions,
-  VertexMesh,
-  LutSpec,
-  SubcorticalOptions,
-  ConnectomeOptions,
-  TractOptions,
-  VoxelwiseOptions,
-  NiftiSource,
-  ProjectVol2SurfOptions,
-  ProjectedSurface,
-  BmeshSurfaces,
-  ProjectVol2TractOptions,
-  ProjectVol2TractAtlasOptions,
-  VoxelExtractionResult,
-  VoxelShell,
-  SurfaceData,
-  SubcorticalData,
-  TractData,
-  TractAtlasData,
-  Manifest,
-  RegionData,
-  AssetSource);
-```
+Utilities for resolving static GLB assets under custom hosts and base paths.

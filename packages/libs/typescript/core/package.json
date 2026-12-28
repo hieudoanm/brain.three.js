@@ -1,0 +1,68 @@
+{
+  "name": "@brain.three.js/core",
+  "version": "0.0.1",
+  "description": "Independent browser visualizations for Blender-generated brain atlases, rendered with three.js",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  },
+  "keywords": [
+    "neuroimaging",
+    "brain",
+    "visualization",
+    "three.js",
+    "cortical-surface"
+  ],
+  "homepage": "https://github.com/hieudoanm/brain.three.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hieudoanm/brain.three.js.git",
+    "directory": "packages/libs/typescript/core"
+  },
+  "bugs": {
+    "url": "https://github.com/hieudoanm/brain.three.js/issues"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./assets/*": "./assets/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "DATA_LICENSES.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "sync:models": "node scripts/sync-models.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

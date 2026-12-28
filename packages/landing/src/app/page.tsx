@@ -1,8 +1,9 @@
 import type { Metadata, NextPage } from 'next';
+import Link from 'next/link';
 import CTA from '@/components/molecules/CTA';
 import Features from '@/components/molecules/Features';
 import Hero from '@/components/molecules/Hero';
-import HeroTractPlot from './hero-tract-plot';
+import HeroCorticalPlot from './hero-cortical-plot';
 import {
   PiMapTrifold,
   PiBrain,
@@ -17,39 +18,37 @@ export const metadata: Metadata = {
 };
 
 const GITHUB = 'https://github.com/hieudoanm/brain.three.js';
-const YABPLOT = 'https://github.com/teanijarv/yabplot';
-const YABPLOT_PAPER = 'https://doi.org/10.21105/joss.11157';
 
 const FEATURES = [
   {
     icon: PiMapTrifold,
-    title: 'Cortical parcellations',
-    body: 'Plot region-wise data or plain atlas views on HCP cortical surfaces — aparc, AAL3, Brainnetome, and Schaefer 100–1000, with sharp region borders and boundary contours.',
+    title: 'GLB-native cortical atlases',
+    body: 'brainthree20 ships as one binary glTF file containing both hemisphere meshes, per-vertex region ids, colours, lookup tables, units, and provenance metadata.',
   },
   {
     icon: PiBrain,
-    title: 'Subcortical & tracts',
-    body: 'Render subcortical atlases (aseg, AAL3, MuSus-100, Tian) and white-matter tractograms (XTRACT, HCP-1065) alongside a context brain.',
+    title: 'Blender-generated models',
+    body: 'The atlas is procedural and original to this project. Blender generation scripts live in packages/models and are shared by the TypeScript and Python libraries.',
   },
   {
     icon: PiChartLine,
-    title: 'Connectome & voxelwise',
-    body: 'Node-link connectome diagrams from connectivity matrices, and NIfTI volumes to isosurface shells — projection and marching cubes run in Web Workers.',
+    title: 'Region-wise data mapping',
+    body: 'Paint categorical regions or continuous region→value dictionaries and arrays with built-in colormaps, sharp borders, blur processing, and NaN handling.',
   },
   {
     icon: PiStack,
-    title: 'Nine render styles',
-    body: 'Sculpted, matte, glossy, flat, toon, soft, glass, and sketch looks — plus SVG colorbars and PNG export on every plot.',
+    title: 'Contours and render styles',
+    body: 'Sculpted, matte, glossy, flat, toon, soft, glass, and sketch looks — plus region boundary tubes, silhouettes, colorbars, and exact-size PNG export.',
   },
   {
     icon: PiCube,
     title: 'One WebGL context',
-    body: 'Multi-view figures share a single context via scissor viewports. The core is one three.js dependency — optional @brain.three.js/react, @brain.three.js/solid, @brain.three.js/vue and @brain.three.js/svelte bindings cover the major frameworks.',
+    body: 'Multi-view figures share a single context through scissor viewports. React, Solid, Vue, and Svelte bindings provide thin framework-native mounts.',
   },
   {
     icon: PiGitBranch,
-    title: 'Open source, hackable',
-    body: 'MIT licensed TypeScript end to end — a faithful port of teanijarv/yabplot with a Python converter for custom atlases.',
+    title: 'Open and hackable',
+    body: 'MIT-licensed TypeScript with a dependency-free GLB reader. The Python package reads the same shared model artifact for cross-language workflows.',
   },
 ];
 
@@ -58,31 +57,31 @@ const HomePage: NextPage = () => (
     <Hero
       title={
         <>
-          Publication-quality 3D brain
+          Independent 3D brain
           <br />
           visualizations for the web
         </>
       }
-      description="brain.three.js is a TypeScript port of teanijarv/yabplot — cortical parcellations, vertex-wise maps, subcortical structures, connectomes, tracts, and voxelwise volumes, rendered with three.js."
+      description="brain.three.js renders Blender-generated GLB cortical atlases with three.js — region-wise data, publication-style multi-view layouts, contours, and framework bindings for React, Solid, Vue, and Svelte."
       primary={{ label: 'Browse the gallery', href: '/gallery' }}
       secondary={{ label: 'Read the docs', href: '/docs' }}
       stats={[
-        { value: '6', label: 'plot types' },
-        { value: '30', label: 'atlases bundled' },
-        { value: '1', label: 'WebGL dep: three.js' },
+        { value: '1', label: 'GLB atlas' },
+        { value: '20', label: 'cortical regions' },
+        { value: '4', label: 'framework bindings' },
       ]}>
       <div className="min-w-0">
         <div className="card border-base-300 bg-base-100 border">
           <div className="p-2">
-            <HeroTractPlot />
+            <HeroCorticalPlot />
           </div>
         </div>
       </div>
     </Hero>
 
     <Features
-      title="Everything yabplot can draw"
-      description="A feature-parity port of the Python library — same atlases, same colormaps, same styling knobs, running entirely in the browser."
+      title="Built around its own brain atlas"
+      description="The project is no longer a yabplot port: models are generated in Blender, distributed as self-contained GLB files, and consumed directly by TypeScript and Python."
       features={FEATURES}
     />
 
@@ -90,42 +89,25 @@ const HomePage: NextPage = () => (
       <div className="mx-auto w-full max-w-3xl px-5">
         <div className="card border-base-300 bg-base-100 border">
           <div className="card-body items-center text-center">
-            <h2 className="text-2xl font-bold">Built on yabplot</h2>
+            <h2 className="text-2xl font-bold">Meet brainthree20</h2>
             <p className="text-base-content/70 max-w-xl">
-              brain.three.js is a TypeScript port of{' '}
-              <a
-                href={YABPLOT}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline">
-                yabplot
-              </a>{' '}
-              — yet another brain plot — the Python library for
-              publication-quality 3D neuroimaging visualization by Toomas Erik
-              Anijärv. Same atlases, same colormaps, same styling model, now
-              running in the browser. For publication figures, the Python
-              original remains the reference implementation.
+              brainthree20 is a stylized cortical macro-atlas with 20 bilateral
+              regions. Its geometry, region ids, colours, lookup table, units,
+              and provenance travel together in a single GLB — no converted
+              yabplot manifest or external label files required.
             </p>
-            <p className="text-base-content/40 font-mono text-xs">
-              Anijärv, T. E. (2026). yabplot: yet another brain plot for unified
-              neuroimaging visualization in Python. Journal of Open Source
-              Software, 11(128), 11157.
+            <p className="text-base-content/50 max-w-xl text-sm">
+              The atlas is procedural and intended for visualization
+              development. It is not anatomically validated and should not be
+              used for clinical or scientific anatomical claims.
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-              <a
-                href={YABPLOT}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline btn-sm">
-                teanijarv/yabplot ↗
-              </a>
-              <a
-                href={YABPLOT_PAPER}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline btn-sm">
-                JOSS paper ↗
-              </a>
+              <Link href="/gallery" className="btn btn-primary btn-sm">
+                See it live
+              </Link>
+              <Link href="/docs" className="btn btn-outline btn-sm">
+                Read the docs
+              </Link>
             </div>
           </div>
         </div>
@@ -133,8 +115,8 @@ const HomePage: NextPage = () => (
     </section>
 
     <CTA
-      title="Explore the full API"
-      description="Six plot functions, three projection helpers, 30 atlases, framework bindings for React, Solid, Vue and Svelte, and a Python converter for custom data — all on GitHub."
+      title="Explore the API"
+      description="A focused GLB cortical renderer, framework bindings for React, Solid, Vue and Svelte, and a Python reader for the same shared model — all on GitHub."
       primary={{
         label: 'GitHub repository',
         href: GITHUB,

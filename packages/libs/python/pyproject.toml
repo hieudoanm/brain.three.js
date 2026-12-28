@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "brainthree"
+version = "0.1.0"
+description = "Python loaders and utilities for brain.three.js shared brain models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+  { name = "hieudoanm", email = "hieu.doan.professional@gmail.com" }
+]
+keywords = ["neuroimaging", "brain", "gltf", "glb", "atlas"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/hieudoanm/brain.three.js"
+Repository = "https://github.com/hieudoanm/brain.three.js"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/brainthree"]

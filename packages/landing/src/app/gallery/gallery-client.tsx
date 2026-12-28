@@ -13,11 +13,6 @@ const PLOT_SIZE = { width: 960, height: 540 };
 
 const KIND_LABEL: Record<string, string> = {
   cortical: 'plotCortical',
-  vertexwise: 'plotVertexwise',
-  subcortical: 'plotSubcortical',
-  connectome: 'plotConnectome',
-  tracts: 'plotTracts',
-  voxelwise: 'plotVoxelwise',
 };
 
 interface GalleryPanelProps {
@@ -110,9 +105,10 @@ const GalleryClient: FC = () => {
         title="Gallery"
         description={
           <>
-            Every visualisation brain.three.js can render — all six plot
-            functions, live in WebGL. Pick a plot below; each one loads on first
-            click and stays cached for instant switching.
+            Live renders of the independent brainthree20 GLB atlas — categorical
+            regions, region-wise data, vertex processing, styles, and boundary
+            contours. Pick an example below; each one loads on first click and
+            stays cached for instant switching.
           </>
         }
       />

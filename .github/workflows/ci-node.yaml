@@ -45,8 +45,14 @@ jobs:
           @brain.three.js/svelte typecheck
 
       - name: Test lib
-        working-directory: packages/libs/core
+        working-directory: packages/libs/typescript/core
         run: pnpm run test
+
+      - name: Validate shared models
+        run: pnpm --filter @brain.three.js/models test
+
+      - name: Test Python model loader
+        run: pnpm --filter @brain.three.js/python test
 
       - name: Build lib
         run:
@@ -106,6 +112,6 @@ jobs:
         uses: softprops/action-gh-release@v3.1.1
         with:
           tag_name: latest
-          name: yabplot lib latest
+          name: brain.three.js lib latest
           files: '*.tgz'
           generate_release_notes: false

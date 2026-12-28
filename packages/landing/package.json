@@ -7,10 +7,8 @@
     "format": "prettier --write .",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "predev": "kill-port 3000 && node scripts/sync-assets.mjs",
-    "dev": "next dev",
-    "prebuild": "rimraf .next out && node scripts/sync-assets.mjs",
-    "build": "next build",
+    "dev": "kill-port 3000 && node scripts/sync-assets.mjs && next dev",
+    "build": "rimraf .next out && node scripts/sync-assets.mjs && next build",
     "test": "vitest run",
     "e2e:screenshots": "node e2e/screenshots.mjs",
     "test:coverage": "vitest run --coverage"
@@ -47,7 +45,7 @@
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },
-  "description": "brain.three.js \u2014 static site for interactive 3D brain visualizations built with Three.js",
+  "description": "brain.three.js — static site for interactive 3D brain visualizations built with Three.js",
   "engines": {
     "node": "26.15.1"
   },

@@ -23,7 +23,7 @@ const NAV_LINKS: { label: string; href: string }[] = [
 ];
 
 const DESCRIPTION =
-  'Brain in 3D — interactive 3D brain visualizations for the web. brain.three.js renders cortical parcellations, vertex-wise maps, subcortical structures, connectomes, tracts, and voxelwise volumes with three.js.';
+  'Brain in 3D — independent 3D brain visualizations for the web. brain.three.js renders Blender-generated GLB cortical atlases with region-wise data, contours, and multi-view layouts using three.js.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://hieudoanm.github.io/brain.three.js/'),
@@ -39,8 +39,8 @@ export const metadata: Metadata = {
     'webgl',
     'visualization',
     'neuroscience',
-    'particles',
-    'glsl',
+    'gltf',
+    'glb',
   ],
   authors: [{ name: 'Hieu Doan', url: 'https://hieudoanm.github.io' }],
   category: 'science',
@@ -76,7 +76,7 @@ const JSON_LD = {
       codeRepository: 'https://github.com/hieudoanm/brain.three.js',
       programmingLanguage: 'TypeScript',
       description:
-        'TypeScript port of teanijarv/yabplot — publication-quality 3D brain visualizations (cortical parcellations, vertex-wise maps, subcortical structures, connectomes, tracts, voxelwise volumes) rendered with three.js.',
+        'Independent TypeScript brain visualization library rendering Blender-generated GLB cortical atlases with three.js.',
       license: 'https://opensource.org/licenses/MIT',
     },
   ],

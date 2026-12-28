@@ -1,0 +1,6 @@
+dist/
+assets/
+.venv/
+node_modules/
+playwright-report/
+test-results/

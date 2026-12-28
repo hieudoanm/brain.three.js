@@ -1,8 +1,11 @@
 # brain.three.js — latest build
 
-![brain.three.js — TypeScript port of yabplot](assets/branding/png/og.png)
+![brain.three.js — independent Three.js brain atlases](assets/branding/png/og.png)
 
-Publication-quality 3D brain visualizations for the web — a TypeScript port of [teanijarv/yabplot](https://github.com/teanijarv/yabplot) rendered with three.js. Six plot functions (cortical, vertex-wise, subcortical, connectome, tracts, voxelwise), 30 bundled atlases, Web Workers for volume projection, PNG export.
+Independent browser visualizations for Blender-generated brain atlases, rendered
+with three.js. The active library centers on `plotCortical` and the
+self-contained `brainthree20.glb` cortical macro-atlas. Python utilities can
+load the same shared model artifact from `packages/models`.
 
 ### Download
 
@@ -17,7 +20,7 @@ Publication-quality 3D brain visualizations for the web — a TypeScript port of
 | Documentation    | <https://hieudoanm.github.io/brain.three.js/docs/>    |
 | Gallery          | <https://hieudoanm.github.io/brain.three.js/gallery/> |
 
-Or install the tarball directly:
+Or install the tarballs directly:
 
 ```json
 {
@@ -31,17 +34,18 @@ Or install the tarball directly:
 }
 ```
 
-`@brain.three.js/react`/`@brain.three.js/solid`/`@brain.three.js/vue`/`@brain.three.js/svelte` depend on `@brain.three.js/core@0.0.1` — install the tarballs from this release together (shown above) and the package manager reuses the tarball copy; `@brain.three.js/core` alone is enough without bindings.
+`@brain.three.js/core` alone is enough without framework bindings. `three` is a
+peer dependency and should be installed by the application.
 
 ### Quick start
 
 ```ts
-import { plotCortical, getAtlasRegions } from '@brain.three.js/core';
+import { plotCortical } from '@brain.three.js/core';
 
 const handle = await plotCortical(document.getElementById('brain')!, {
-  atlas: 'schaefer100',
-  data: { '7Networks_LH_Cont_1': 0.8 },
-  cmap: 'coolwarm'
+  atlas: 'brainthree20',
+  data: { L_sensorimotor: 0.8, R_sensorimotor: 0.4 },
+  cmap: 'coolwarm',
 });
 
 await handle.update({ data: newData });
@@ -49,10 +53,13 @@ await handle.toPNG(); // PNG data URL
 handle.dispose();
 ```
 
-The tarball ships `dist/` + `assets/` (manifest, atlas bins, worker chunks). Serve `assets/` (and `dist/assets/*.worker-*.js` for volume features) under one base URL and pass `{ assets: { baseUrl } }` — see the [docs](https://hieudoanm.github.io/brain.three.js/docs/guides/assets/).
+The core tarball ships `dist/` plus `assets/models/brainthree20.glb`. Serve the
+GLB as `models/brainthree20.glb` under one static base URL and pass
+`{ assets: { baseUrl } }` — see the
+[assets guide](https://hieudoanm.github.io/brain.three.js/docs/guides/assets/).
 
-### Documentation
+### Caveat
 
-- [README](https://github.com/hieudoanm/brain.three.js#readme)
-- [Docs site](https://hieudoanm.github.io/brain.three.js/docs/)
-- [API reference](https://hieudoanm.github.io/brain.three.js/docs/reference/api/)
+`brainthree20` is a procedural, stylized visualization atlas. It is not
+anatomically validated and must not be used for clinical or scientific
+anatomical claims.

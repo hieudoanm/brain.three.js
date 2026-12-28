@@ -3,14 +3,10 @@
  * Sync the brain.three.js runtime assets into public/assets so the static
  * site can serve them.
  *
- *   public/assets/manifest.json, bin/, …   <- packages/libs/core/assets/
- *   public/assets/<name>.worker-*.js       <- packages/libs/core/dist/assets/
+ *   public/assets/models/*.glb <- packages/models/atlases/
  *
- * The worker chunks are copied so the module's `new Worker('/assets/…')`
- * URLs resolve in dev (they assume the site root; the landing pages only
- * use plotCortical, which never instantiates workers).
- *
- * Idempotent: wipes and re-copies (~57 MB, sub-second on SSD).
+ * The GLB files are the only runtime data assets in the GLB-native core.
+ * Idempotent: wipes and re-copies (about 1 MB, sub-second on SSD).
  */
 import {
   cpSync,
@@ -24,27 +20,22 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const landing = join(dirname(fileURLToPath(import.meta.url)), '..');
-const moduleDir = join(landing, '..', 'libs', 'core');
-const srcAssets = join(moduleDir, 'assets');
-const srcWorkers = join(moduleDir, 'dist', 'assets');
+const srcModels = join(landing, '..', 'models', 'atlases');
 const dest = join(landing, 'public', 'assets');
 
-if (!existsSync(srcAssets)) {
+if (!existsSync(srcModels)) {
   console.error(
-    `[sync-assets] ${srcAssets} not found — the module assets are missing.`
+    `[sync-assets] ${srcModels} not found — shared models are missing.`
   );
   process.exit(1);
 }
 
 if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
-mkdirSync(dest, { recursive: true });
-cpSync(srcAssets, dest, { recursive: true });
-
-if (existsSync(srcWorkers)) {
-  for (const f of readdirSync(srcWorkers)) {
-    if (/\.worker-[\w-]+\.js$/.test(f)) {
-      cpSync(join(srcWorkers, f), join(dest, f));
-    }
+const modelsDest = join(dest, 'models');
+mkdirSync(modelsDest, { recursive: true });
+for (const file of readdirSync(srcModels)) {
+  if (file.endsWith('.glb')) {
+    cpSync(join(srcModels, file), join(modelsDest, file));
   }
 }
 

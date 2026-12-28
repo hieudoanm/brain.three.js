@@ -1,14 +1,21 @@
 # brain.three.js
 
-[![CI](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml/badge.svg?branch=master)](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci.yaml?branch=master) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI / Node](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci-node.yaml/badge.svg?branch=master)](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci-node.yaml?branch=master)
+[![CI / Landing](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci-landing.yaml/badge.svg?branch=master)](https://github.com/hieudoanm/brain.three.js/actions/workflows/ci-landing.yaml?branch=master)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![brain.three.js — TypeScript port of yabplot](assets/branding/png/og.png)
+![brain.three.js — independent Three.js brain atlases](assets/branding/png/og.png)
 
-Interactive 3D brain visualizations for the web — an **unofficial** TypeScript port of [teanijarv/yabplot](https://github.com/teanijarv/yabplot) built on three.js. Not affiliated with or endorsed by the yabplot author; for publication-critical figures, prefer [yabplot itself](https://github.com/teanijarv/yabplot) (`display_type='object'` → glTF, or a small backend).
+Interactive 3D brain visualizations for the web, built around original
+Blender-generated GLB atlases and rendered with three.js. The repository is
+intentionally independent from the historical yabplot-compatible implementation;
+that archived port now lives privately in `drive/projects/yablot.js`.
 
-**Live demo:** <https://hieudoanm.github.io/brain.three.js/> · **Gallery:** <https://hieudoanm.github.io/brain.three.js/gallery/>
+**Live demo:** <https://hieudoanm.github.io/brain.three.js/> · **Gallery:**
+<https://hieudoanm.github.io/brain.three.js/gallery/>
 
-Topics: `neuroimaging`, `brain`, `visualization`, `threejs`, `webgl`, `typescript`
+Topics: `brain`, `visualization`, `threejs`, `webgl`, `typescript`, `python`,
+`gltf`, `blender`
 
 ## Table of Contents
 
@@ -16,50 +23,55 @@ Topics: `neuroimaging`, `brain`, `visualization`, `threejs`, `webgl`, `typescrip
 - [Gallery](#gallery)
 - [Get Started](#get-started)
 - [Packages](#packages)
+- [Models](#models)
 - [Commands](#commands)
 - [Contributing](#contributing)
-- [About this port](#about-this-port)
+- [Provenance and caveats](#provenance-and-caveats)
 - [License](#license)
 
 ## Features
 
-- **Six plot functions** — `plotCortical`, `plotVertexwise`, `plotSubcortical`, `plotConnectome`, `plotTracts`, `plotVoxelwise` — matching the Python yabplot API, with orthographic multi-view layouts and per-view cameras.
-- **30 bundled atlases** — cortical parcellations, subcortical structures, connectivity matrices and tractography, shipped as compact binary assets.
-- **Publication styling** — nine render styles (sculpted, matte, sketch, glossy…), colormaps, contours, region outlines, colorbars and `toPNG()` export at exact pixel sizes.
-- **Web Worker pipeline** — NIfTI parsing, volume sampling, surface projection, marching cubes and voxelwise extraction run off the main thread.
-- **Framework bindings** — `@brain.three.js/react`, `@brain.three.js/solid`, `@brain.three.js/vue` and `@brain.three.js/svelte`, each with a hook/composable plus an unstyled `BrainPlot` component (lazy-mount, skeleton and error-state handling built in).
-- **Live showcase** — the landing site renders every plot function in the browser, with per-plot PNG download.
+- **Original GLB atlas format** — meshes, `_REGION` per-vertex labels, LUT
+  colours, units, and provenance metadata travel in one self-contained glTF
+  binary.
+- **brainthree20 atlas** — a deterministic Blender-generated bilateral cortical
+  macro-atlas with 20 regions (10 left + 10 right) and 10,242 vertices per
+  hemisphere.
+- **`plotCortical`** — categorical atlas views or continuous region-wise data,
+  with orthographic multi-view layouts, contours, outlines, nine material
+  styles, colorbars and exact-size `toPNG()` export.
+- **Dependency-free GLB parsing** — both TypeScript and Python read the same GLB
+  artifact without heavyweight glTF dependencies.
+- **Framework bindings** — `@brain.three.js/react`, `@brain.three.js/solid`,
+  `@brain.three.js/vue` and `@brain.three.js/svelte`, each with a
+  hook/composable plus an unstyled `BrainPlot` component.
+- **Live showcase** — the landing site renders the active cortical workflows in
+  the browser, with per-plot PNG download.
 
 ## Gallery
 
-Live WebGL renders from the [gallery](https://hieudoanm.github.io/brain.three.js/gallery/) — sources in [`assets/plots/`](assets/plots/):
+Live WebGL renders from the
+[gallery](https://hieudoanm.github.io/brain.three.js/gallery/) — sources in
+[`assets/plots/`](assets/plots/):
 
 |                   Cortical atlas                   |                    Sculpted                     |                    Matte + blur                     |
 | :------------------------------------------------: | :---------------------------------------------: | :-------------------------------------------------: |
 | ![cortical atlas](assets/plots/cortical-atlas.png) | ![sculpted](assets/plots/cortical-sculpted.png) | ![matte blur](assets/plots/cortical-matte-blur.png) |
 
-|                    Contours                     |                Vertex-wise                 |                 Subcortical                  |
-| :---------------------------------------------: | :----------------------------------------: | :------------------------------------------: |
-| ![contours](assets/plots/cortical-contours.png) | ![vertexwise](assets/plots/vertexwise.png) | ![subcortical](assets/plots/subcortical.png) |
-
-|                 Connectome                 |               Tracts               |                Voxelwise                 |
-| :----------------------------------------: | :--------------------------------: | :--------------------------------------: |
-| ![connectome](assets/plots/connectome.png) | ![tracts](assets/plots/tracts.png) | ![voxelwise](assets/plots/voxelwise.png) |
-
-## About this port
-
-- **AI-assisted.** The port was written with AI assistance and is maintained by one person — expect rough edges and API drift from the Python original.
-- **How it's checked.** Numeric behavior is verified against yabplot itself: 35 vitest tests in `@brain.three.js/core` compare the ported math (dilation, smoothing, NIfTI parsing, colormaps, region boundaries, volume sampling…) against fixtures generated by the Python `yabplot` (`packages/tools/reference`). Volume projection, colour mapping and atlas alignment are the riskiest areas — they are covered by tests where deterministic, but subtle visual differences from the Python figures are still possible.
-- **Cite the original.** If you use figures produced with this library in a paper, please cite the yabplot JOSS paper: Anijärv, T. E. (2026). _yabplot: yet another brain plot for unified visualization of neuroimaging data._ Journal of Open Source Software, 11(128), 11157. <https://doi.org/10.21105/joss.11157>
+|                    Contours                     |                        Glossy contours                        |                   Sketch                    |
+| :---------------------------------------------: | :-----------------------------------------------------------: | :-----------------------------------------: |
+| ![contours](assets/plots/cortical-contours.png) | ![glossy contours](assets/plots/cortical-contours-glossy.png) | ![sketch](assets/plots/cortical-sketch.png) |
 
 ## Get Started
 
-Install the release tarball (see [RELEASE.md](RELEASE.md) for the permanent URL):
+Install the release tarball (see [RELEASE.md](RELEASE.md) for the permanent
+URLs):
 
 ```json
 {
   "dependencies": {
-    "@brain.three.js/core": "https://github.com/hieudoanm/brain.three.js/releases/download/latest/brain.three.js-core-0.0.1.tgz"
+    "@brain.three.js/core": "https://github.com/hieudoanm/brain.three.js/releases/download/latest/brain.three.js-core-0.0.1.tgz",
+    "three": "^0.184.0"
   }
 }
 ```
@@ -68,28 +80,66 @@ Install the release tarball (see [RELEASE.md](RELEASE.md) for the permanent URL)
 import { plotCortical } from '@brain.three.js/core';
 
 const handle = await plotCortical(document.getElementById('brain')!, {
-  atlas: 'schaefer100',
-  data: { '7Networks_LH_Cont_1': 0.8 },
-  cmap: 'coolwarm'
+  atlas: 'brainthree20',
+  data: {
+    L_sensorimotor: 1.2,
+    R_sensorimotor: 0.8,
+    L_frontal_pole: -0.5,
+  },
+  cmap: 'coolwarm',
+  vminmax: [-1.5, 1.5],
 });
+
 const png = await handle.toPNG(); // PNG data URL incl. colorbar
 handle.dispose();
 ```
 
-React, Solid, Vue and Svelte consumers add the matching `@brain.three.js/*` bindings package and mount `<BrainPlot kind="cortical" options={…} />` — see each package's README.
+Omit `data` for a categorical atlas view. React, Solid, Vue and Svelte consumers
+can install the matching bindings package and mount
+`<BrainPlot kind="cortical" options={…} />` — see each package README.
 
-Atlas binaries must be served over HTTP and passed via `assets.baseUrl` (the landing site does this automatically). See `packages/libs/core/README.md` for the full API and `packages/libs/core/DATA_LICENSES.md` for atlas provenance.
+The GLB is served as a static asset. Expose it as `models/brainthree20.glb`
+below the directory passed in `assets.baseUrl`; the landing site's sync script
+does this automatically. See `packages/libs/typescript/core/README.md` and the
+hosted docs for details.
 
 ## Packages
 
-| Path                    | Package                   | Purpose                                                                                            |
-| ----------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| `packages/libs/core/`   | `@brain.three.js/core`    | Core visualization library — the yabplot port (three.js, Web Workers for volumes).                 |
-| `packages/libs/react/`  | `@brain.three.js/react`   | React bindings — `useBrainPlot` hook + `BrainPlot` component over `@brain.three.js/core`.          |
-| `packages/libs/solid/`  | `@brain.three.js/solid`   | Solid bindings — `createBrainPlot` + `BrainPlot` component over `@brain.three.js/core`.            |
-| `packages/libs/vue/`    | `@brain.three.js/vue`     | Vue bindings — `useBrainPlot` composable + `BrainPlot` component over `@brain.three.js/core`.      |
-| `packages/libs/svelte/` | `@brain.three.js/svelte`  | Svelte bindings — `createBrainPlot` (stores) + `BrainPlot` component over `@brain.three.js/core`.  |
-| `packages/landing/`     | `@brain.three.js/landing` | Next.js 16 static-export site showcasing the libraries (`/gallery`, `/docs`). GitHub Pages deploy. |
+| Path                               | Package                   | Purpose                                                                    |
+| ---------------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `packages/models/`                 | `@brain.three.js/models`  | Shared Blender-generated GLB atlases plus generation/validation scripts.   |
+| `packages/libs/typescript/core/`   | `@brain.three.js/core`    | Core browser renderer and dependency-free TypeScript GLB atlas loader.     |
+| `packages/libs/typescript/react/`  | `@brain.three.js/react`   | React bindings — `useBrainPlot` hook + `BrainPlot` component.              |
+| `packages/libs/typescript/solid/`  | `@brain.three.js/solid`   | Solid bindings — `createBrainPlot` + `BrainPlot` component.                |
+| `packages/libs/typescript/vue/`    | `@brain.three.js/vue`     | Vue bindings — `useBrainPlot` composable + `BrainPlot` component.          |
+| `packages/libs/typescript/svelte/` | `@brain.three.js/svelte`  | Svelte bindings — `createBrainPlot` stores + `BrainPlot` component.        |
+| `packages/libs/python/`            | `brainthree`              | Dependency-free Python GLB model loader over `packages/models`.            |
+| `packages/landing/`                | `@brain.three.js/landing` | Next.js static-export site showcasing the libraries (`/gallery`, `/docs`). |
+
+## Models
+
+`packages/models/atlases/brainthree20.glb` is generated deterministically in
+Blender:
+
+```bash
+pnpm --filter @brain.three.js/models generate
+pnpm --filter @brain.three.js/models test
+pnpm --filter @brain.three.js/core sync:models
+```
+
+The GLB uses standard metre-scale glTF coordinates and records
+`suggestedNeuroimagingScale: 1000` in its metadata. TypeScript and Python
+consumers convert to millimetre-scale neuroimaging coordinates when loading.
+
+Python usage:
+
+```python
+from brainthree import load_brainthree20
+
+atlas = load_brainthree20()
+print(atlas.region_names)
+print(atlas.hemispheres['L'].vertex_count)
+```
 
 ## Commands
 
@@ -99,12 +149,43 @@ pnpm --filter @brain.three.js/landing dev   # site on :3000
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
+Focused validation:
+
+```bash
+pnpm --filter @brain.three.js/models test
+pnpm --filter @brain.three.js/python test
+pnpm --filter @brain.three.js/core typecheck
+pnpm --filter @brain.three.js/core test
+pnpm --filter @brain.three.js/landing build
+```
+
 ## Contributing
 
-Conventions: pnpm workspace + Turborepo, Conventional Commits (Husky + commitlint), strict TypeScript, Node `26.15.0`, pnpm `12.29.0`.
+Conventions: pnpm workspace + Turborepo, Conventional Commits (Husky +
+commitlint), strict TypeScript, Node `26.15.1`, pnpm `12.31.0`.
 
-`packages/libs/core/assets/` is generated — do not hand-edit; the converter lives in `packages/tools/convert/`. React/Solid bindings stay headless: styling belongs to the consumer.
+- `packages/models/` is the source of truth for atlas geometry and metadata.
+- `packages/libs/typescript/core/assets/models/` is generated by
+  `sync-models.mjs` — do not hand-edit.
+- Framework bindings stay headless; visual styling belongs to the consumer.
+- Keep TypeScript and Python GLB readers independent of heavyweight
+  parser/runtime dependencies unless there is a strong reason.
+
+## Provenance and caveats
+
+brainthree20 is procedural and stylized. It is useful for renderer development
+and visual demos, but it is **not anatomically validated**. Do not use it for
+clinical inference, scientific anatomical claims, individual-subject analysis,
+or spatially precise neuroimaging interpretation.
+
+The historical yabplot-compatible implementation, converted atlas assets,
+validation fixtures, and product notes are archived separately in
+`drive/projects/yablot.js`. They are not part of the active runtime or release
+surface.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright is shared with **Toomas Erik Anijärv**, author of [yabplot](https://github.com/teanijarv/yabplot), whose MIT license covers the ported code. Atlas/mesh provenance and upstream licenses are documented in `packages/libs/core/DATA_LICENSES.md`.
+MIT — see [LICENSE](LICENSE). Copyright is shared with **Toomas Erik Anijärv**
+because some inherited low-level rendering code retains yabplot-derived
+heritage. The current atlas geometry and project direction are independent
+original work.

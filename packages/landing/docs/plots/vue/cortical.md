@@ -12,8 +12,8 @@ import { getAtlasRegions } from '@brain.three.js/core'; // only if prepare needs
 
 const visible = ref(false);
 const options = {
-  atlas: 'aparc',
-  data: { L_precentral: 1.2, L_postcentral: -0.8 },
+  atlas: 'brainthree20',
+  data: { L_sensorimotor: 1.2, L_superior_parietal: -0.8 },
   cmap: 'coolwarm',
   style: 'sculpted',
   views: ['left_lateral', 'right_lateral'],
@@ -30,7 +30,7 @@ const options = {
 </template>
 ```
 
-`options` is the exact object you'd pass to `plotCortical` minus the container; async data assembly (atlas lookups, NIfTI fetches, mesh loading) belongs in `prepare`, which merges under `options`. Options accept refs or getters for reactivity (except `prepare`/`onHandle`, plain functions). `active` mounts immediately — useful for tabs; the default path lazy-mounts on scroll to stay under the browser's WebGL context cap. `onHandle` receives the live `PlotHandle` (`toPNG()`, `update()`, `dispose()`).
+`options` is the exact object you'd pass to `plotCortical` minus the container; async data assembly (atlas lookups, atlas lookups) belongs in `prepare`, which merges under `options`. Options accept refs or getters for reactivity (except `prepare`/`onHandle`, plain functions). `active` mounts immediately — useful for tabs; the default path lazy-mounts on scroll to stay under the browser's WebGL context cap. `onHandle` receives the live `PlotHandle` (`toPNG()`, `update()`, `dispose()`).
 
 ## Custom host
 
@@ -57,4 +57,4 @@ const { boxRef, containerRef, ready, error } = useBrainPlot({
 
 `ready`/`error`/`visible` are shallow refs; `boxRef`/`containerRef` are function refs. The plot container must stay free of rendered children — the library clears it with `innerHTML=''`.
 
-Full option tables, data forms and Python-parity notes: [plotCortical (core)](/docs/plots/core/cortical/) · [shared options](/docs/reference/options/).
+Full option tables, data forms and implementation notes: [plotCortical (core)](/docs/plots/core/cortical/) · [shared options](/docs/reference/options/).
