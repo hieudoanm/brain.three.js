@@ -5,9 +5,25 @@ permissions:
 
 'on':
   push:
+    paths:
+      - '.github/workflows/ci-node.yaml'
+      - '.ovm.toml'
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - packages/libs/**
+      - packages/models/**
     branches:
       - master
   pull_request:
+    paths:
+      - '.github/workflows/ci-node.yaml'
+      - '.ovm.toml'
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - packages/libs/**
+      - packages/models/**
     branches:
       - master
   workflow_dispatch:
