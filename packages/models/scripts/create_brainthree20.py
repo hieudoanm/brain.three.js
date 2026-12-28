@@ -127,12 +127,23 @@ def atlas_metadata(hemispheres: dict | None = None, subdivisions: int = 7) -> di
                 "namedSulci": len(MAJOR_SULCI),
                 "gyralCrownOutwardMillimetres": 1.35,
                 "petalia": "right-frontal and left-occipital asymmetry",
+                "ventralFolding": (
+                    "mediolateral phase variation creates anterior-posterior "
+                    "fusiform/inferior-temporal folds"
+                ),
+                "surfaceFiltering": "two volume-preserving Taubin smoothing pairs",
             },
         },
         "classifier": {
-            "type": "hemisphere_specific_warped_weighted_nearest_center",
+            "type": "hemisphere_specific_noise_warped_weighted_nearest_center",
             "coordinateUnits": "millimetres",
             "axisWeights": {"x": 22.0, "y": 29.0, "z": 23.0},
+            "boundaryNoise": {
+                "type": "deterministic_trilinear_value_noise",
+                "octaves": 2,
+                "largeScalesMillimetres": {"x": 38.0, "y": 42.0, "z": 40.0},
+                "smallScalesMillimetres": {"x": 19.0, "y": 21.0, "z": 20.0},
+            },
             "centers": REGION_CENTERS,
         },
         "hemispheres": hemispheres or {},
@@ -206,7 +217,11 @@ def base_surface(unit: Vector, side: str) -> Vector:
     ux, uy, uz = (-u.x if side == "R" else u.x), u.y, u.z
 
     # Domed lateral face, flat medial wall (the longitudinal fissure).
-    x = -25.0 - 43.0 * (-ux) if ux < 0.0 else -25.0 + 24.0 * ux ** 0.22
+    x = (
+        -25.0 - 43.0 * (-ux)
+        if ux < 0.0
+        else -25.0 + 24.0 * math.tanh(2.2 * ux) / math.tanh(2.2)
+    )
     y = -4.0 + (80.0 if uy >= 0.0 else 88.0) * uy
     z = 4.0 + (62.0 if uz >= 0.0 else 40.0) * uz
 
@@ -231,7 +246,7 @@ def base_surface(unit: Vector, side: str) -> Vector:
 # These are anatomically inspired constraints, not claims of exact anatomy.
 MAJOR_SULCI = [
     # Lateral surface: the deep fissures that organize the lateral lobes.
-    ([(34, -20), (12, -11), (-12, -2), (-32, 13)], 13.0, 3.0, "lateral"),  # Sylvian
+    ([(34, -20), (12, -11), (-12, -2), (-32, 13)], 16.0, 3.8, "lateral"),  # Sylvian
     ([(17, 4), (8, 20), (7, 32), (-5, 45), (-12, 68)], 8.0, 1.8, "lateral"),  # central
     ([(31, 6), (21, 27), (19, 41), (5, 62)], 6.0, 1.6, "lateral"),  # precentral
     ([(1, 6), (-10, 28), (-13, 40), (-28, 62)], 6.0, 1.6, "lateral"),  # postcentral
@@ -349,6 +364,15 @@ def oriented_secondary_field(base: Vector, h: float) -> float:
     dorsal = smoothstep(8.0, 28.0, base.z) * lateral
     frontal = smoothstep(12.0, 55.0, base.y)
     posterior = posterior_weight(base.y) * lateral
+    ventral = (1.0 - smoothstep(-12.0, 2.0, base.z)) * lateral
+    orbital = (
+        ventral
+        * math.exp(-((base.y - 48.0) / 28.0) ** 2)
+        * smoothstep(18.0, 34.0, base.y)
+    )
+    anterior_pole = smoothstep(48.0, 76.0, base.y)
+    posterior_pole = 1.0 - smoothstep(-92.0, -58.0, base.y)
+    orientation_fade = 1.0 - 0.65 * max(anterior_pole, posterior_pole)
 
     temporal_wave = math.sin(
         base.z * 0.36 + base.y * 0.045 + 1.25 * math.sin(base.y * 0.045)
@@ -357,15 +381,36 @@ def oriented_secondary_field(base: Vector, h: float) -> float:
         (base.z + 0.28 * base.y) * 0.30
         + 1.5 * math.sin(base.y * 0.037)
         + 0.8 * math.sin((-base.x + base.z) * 0.05)
+        + 1.1 * math.sin(base.x * 0.075 + base.y * 0.025)
     )
     occipital_wave = math.sin(
         (base.z - 0.42 * base.y) * 0.34 + 1.7 * math.sin(base.y * 0.060)
     )
+    # On the ventral surface z is nearly constant, so z-based waves cannot
+    # express the long anterior-posterior fusiform/inferior-temporal folds.
+    # Phase in mediolateral x creates those grooves in inferior views, while a
+    # weaker crossing orbital component breaks the orbitofrontal surface into
+    # the irregular H-like pattern seen in real cortex.
+    ventral_wave = math.sin(
+        (-base.x) * 0.28
+        + base.y * 0.035
+        + 1.2 * math.sin(base.y * 0.041)
+        + 0.6 * math.sin((base.y + base.x) * 0.047)
+    )
+    orbital_wave = math.sin(
+        base.y * 0.27 + 0.9 * math.sin((-base.x) * 0.11)
+    )
 
     field = h
-    field = mix(field, dorsal_wave, min(0.38, 0.24 * dorsal + 0.12 * frontal * dorsal))
-    field = mix(field, temporal_wave, 0.48 * temporal)
-    field = mix(field, occipital_wave, 0.28 * posterior)
+    field = mix(
+        field,
+        dorsal_wave,
+        orientation_fade * min(0.38, 0.24 * dorsal + 0.12 * frontal * dorsal),
+    )
+    field = mix(field, temporal_wave, orientation_fade * 0.48 * temporal)
+    field = mix(field, ventral_wave, orientation_fade * 0.34 * ventral)
+    field = mix(field, orbital_wave, orientation_fade * 0.14 * orbital)
+    field = mix(field, occipital_wave, orientation_fade * 0.28 * posterior)
     return max(-1.0, min(1.0, field))
 
 
@@ -416,19 +461,29 @@ def deform_hemisphere(units, faces, side: str) -> list[Vector]:
         inferior = 1.0 - smoothstep(-12.0, 4.0, base.z)
         posterior = posterior_weight(base.y)
         lateral = smoothstep(10.0, 34.0, -base.x)
+        anterior_pole = smoothstep(48.0, 76.0, base.y)
+        posterior_pole = 1.0 - smoothstep(-92.0, -58.0, base.y)
+        pole = max(anterior_pole, posterior_pole)
 
         variation = (
             0.92
             + 0.16 * math.sin(base.y * 0.031 + base.z * 0.047)
             + 0.06 * math.sin((base.y - base.z) * 0.071)
         )
-        secondary_strength = (5.4 + 0.5 * posterior - 0.8 * inferior) * (
-            1.0 - 0.82 * medial
+        secondary_strength = (
+            (5.4 + 0.5 * posterior + 0.2 * inferior)
+            * (1.0 - 0.90 * medial)
+            * (1.0 - 0.28 * pole)
         )
         secondary_depth = (
             max(0.0, secondary_strength) * fold ** 1.7 * variation
         )
-        crown_strength = 1.35 * (1.0 - 0.65 * medial) * (0.75 + 0.25 * lateral)
+        crown_strength = (
+            1.35
+            * (1.0 - 0.80 * medial)
+            * (1.0 - 0.15 * pole)
+            * (0.75 + 0.25 * lateral)
+        )
         depth = max(secondary_depth, named_depth)
         position = base + surface_normal(unit, side) * (crown_strength * crown - depth)
         if side == "R":
@@ -463,6 +518,46 @@ def snap_to_borders(units, faces, side: str):
     return snapped, labels
 
 
+def lattice_hash(ix: int, iy: int, iz: int, seed: int) -> float:
+    """Deterministic unsigned-integer lattice hash in the closed range [0, 1]."""
+    n = (
+        ix * 374761393
+        + iy * 668265263
+        + iz * 1442695041
+        + seed * 1013904223
+    ) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    n ^= n >> 16
+    return (n & 0xFFFFFFFF) / 0xFFFFFFFF
+
+
+def value_noise(x: float, y: float, z: float, scale: float, seed: int) -> float:
+    """Smooth deterministic 3D value noise in approximately [-1, 1]."""
+    x /= scale
+    y /= scale
+    z /= scale
+    x0, y0, z0 = math.floor(x), math.floor(y), math.floor(z)
+    tx, ty, tz = x - x0, y - y0, z - z0
+    tx = tx * tx * (3.0 - 2.0 * tx)
+    ty = ty * ty * (3.0 - 2.0 * ty)
+    tz = tz * tz * (3.0 - 2.0 * tz)
+
+    value = 0.0
+    for dz in (0, 1):
+        zweight = tz if dz else 1.0 - tz
+        for dy in (0, 1):
+            yweight = ty if dy else 1.0 - ty
+            for dx in (0, 1):
+                xweight = tx if dx else 1.0 - tx
+                value += (
+                    lattice_hash(x0 + dx, y0 + dy, z0 + dz, seed)
+                    * xweight
+                    * yweight
+                    * zweight
+                )
+    return value * 2.0 - 1.0
+
+
 REGION_CENTERS = [
     (18.0, 72.0, 12.0),   # frontal_pole
     (46.0, 38.0, 28.0),   # dorsolateral_frontal
@@ -493,6 +588,19 @@ def classify_region(position: Vector, hemisphere: str = "L") -> int:
     xw = x + 2.5 * math.sin(y * 0.040) + 1.8 * math.sin(z * 0.060)
     yw = y + 5.0 * math.sin(z * 0.052) + 2.8 * math.sin(x * 0.071)
     zw = z + 4.0 * math.sin(y * 0.041) + 2.0 * math.sin(x * 0.057)
+
+    # Anatomical parcel borders are not planes or low-order sinusoids. Add two
+    # octaves of smooth deterministic value noise so boundaries meander across
+    # the cortical surface while remaining continuous and reproducible.
+    xw += 2.6 * value_noise(x, y, z, 38.0, 11) + 1.2 * value_noise(
+        x, y, z, 19.0, 12
+    )
+    yw += 3.8 * value_noise(x, y, z, 42.0, 21) + 1.7 * value_noise(
+        x, y, z, 21.0, 22
+    )
+    zw += 3.2 * value_noise(x, y, z, 40.0, 31) + 1.4 * value_noise(
+        x, y, z, 20.0, 32
+    )
     if hemisphere == "R":
         xw += 1.6 * math.sin(y * 0.061 + 1.1)
         yw += 2.2 * math.sin(z * 0.049 + 0.7)
@@ -540,6 +648,47 @@ def nonadjacent_overlap_count(positions, faces) -> int:
     )
 
 
+def mesh_neighbours(count: int, faces) -> list[list[int]]:
+    neighbours = [set() for _ in range(count)]
+    for a, b, c in faces:
+        neighbours[a].update((b, c))
+        neighbours[b].update((a, c))
+        neighbours[c].update((a, b))
+    return [sorted(n) for n in neighbours]
+
+
+def taubin_smooth(
+    positions,
+    faces,
+    passes: int = 2,
+    shrink: float = 0.50,
+    inflate: float = -0.53,
+):
+    """Volume-preserving smoothing for mesh-resolution ribbing artifacts.
+
+    The signed fold displacement is intentionally high frequency, but the
+    icosphere samples it close to the sulcal width. A standard Taubin pair
+    (shrink then slightly stronger inflate) suppresses staircase-like high
+    frequencies while largely preserving broad lobe shape and sulcal depth.
+    """
+    neighbours = mesh_neighbours(len(positions), faces)
+    for _ in range(passes):
+        for factor in (shrink, inflate):
+            offsets = []
+            for index, position in enumerate(positions):
+                centroid = sum((positions[n] for n in neighbours[index]), Vector()) / len(
+                    neighbours[index]
+                )
+                offsets.append((centroid - position) * factor)
+            for index, offset in enumerate(offsets):
+                positions[index] = positions[index] + offset
+    return positions, {
+        "taubinPasses": passes,
+        "taubinShrink": shrink,
+        "taubinInflate": inflate,
+    }
+
+
 def relax_intersections(positions, faces, passes: int = 40):
     """Locally smooth tight folds that pass through each other.
 
@@ -547,12 +696,7 @@ def relax_intersections(positions, faces, passes: int = 40):
     metadata and validator can prove that the exported surface is intersection
     free, rather than assuming the fixed iteration count was enough.
     """
-    neighbours = [set() for _ in positions]
-    for a, b, c in faces:
-        neighbours[a].update((b, c))
-        neighbours[b].update((a, c))
-        neighbours[c].update((a, b))
-    neighbours = [sorted(n) for n in neighbours]
+    neighbours = mesh_neighbours(len(positions), faces)
 
     smoothing_iterations = 0
     for iteration in range(passes):
@@ -595,11 +739,13 @@ def create_hemisphere(
     # already produces outward-facing normals; reversing the right shell turns
     # its exported normals inward.
     faces = topology_faces
-    # The classifier is mirrored, so both sides share the snapped vertices.
+    # Both sides share the icosphere topology but use hemisphere-specific classifiers.
     units, base_labels = snap_to_borders(topology_vertices, faces, side)
-    positions, relaxation = relax_intersections(
+    positions, surface_smoothing = taubin_smooth(
         deform_hemisphere(units, faces, side), faces
     )
+    positions, relaxation = relax_intersections(positions, faces)
+    relaxation.update(surface_smoothing)
 
     offset = 0 if side == "L" else 10
     labels = [offset + base_label + 1 for base_label in base_labels]

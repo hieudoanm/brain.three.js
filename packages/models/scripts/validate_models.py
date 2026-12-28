@@ -290,11 +290,43 @@ def validate(path: Path) -> str:
         edge_counts = {}
         used = set()
         signed_volume = 0.0
+        edge_lengths = []
+        triangle_areas = []
+        minimum_angles = []
+        maximum_angles = []
         for face in faces:
             require(len(set(face)) == 3, f"{name} contains a degenerate triangle")
             used.update(face)
             a, b, c = (positions[face[0]], positions[face[1]], positions[face[2]])
             signed_volume += dot(a, cross(b, c)) / 6.0
+            ab = sub(b, a)
+            ac = sub(c, a)
+            bc = sub(c, b)
+            lengths = (
+                math.sqrt(dot(bc, bc)),
+                math.sqrt(dot(ac, ac)),
+                math.sqrt(dot(ab, ab)),
+            )
+            edge_lengths.extend(lengths)
+            angles = []
+            for adjacent_a, adjacent_b, opposite in (
+                (lengths[1], lengths[2], lengths[0]),
+                (lengths[2], lengths[0], lengths[1]),
+                (lengths[0], lengths[1], lengths[2]),
+            ):
+                denominator = 2.0 * adjacent_a * adjacent_b
+                cosine = max(
+                    -1.0,
+                    min(
+                        1.0,
+                        (adjacent_a**2 + adjacent_b**2 - opposite**2) / denominator,
+                    ),
+                )
+                angles.append(math.degrees(math.acos(cosine)))
+            minimum_angles.append(min(angles))
+            maximum_angles.append(max(angles))
+            normal = cross(ab, ac)
+            triangle_areas.append(0.5 * math.sqrt(dot(normal, normal)))
             for x, y in ((face[0], face[1]), (face[1], face[2]), (face[2], face[0])):
                 edge = (x, y) if x < y else (y, x)
                 edge_counts[edge] = edge_counts.get(edge, 0) + 1
@@ -302,6 +334,10 @@ def validate(path: Path) -> str:
         require(all(count == 2 for count in edge_counts.values()), f"{name} is not closed and edge-manifold")
         require(vertex_count - len(edge_counts) + len(faces) == 2, f"{name} does not have spherical Euler characteristic")
         require(signed_volume > 0.0, f"{name} triangle winding is inward")
+        require(min(minimum_angles) >= 3.0, f"{name} contains sliver triangles below 3 degrees")
+        require(max(maximum_angles) <= 170.0, f"{name} contains triangle angles above 170 degrees")
+        require(max(edge_lengths) * 1000.0 <= 7.0, f"{name} contains triangle edges above 7 mm")
+        require(min(triangle_areas) * 1_000_000.0 >= 0.02, f"{name} contains triangle areas below 0.02 mm²")
 
         center = tuple(sum(vertex[axis] for vertex in positions) / vertex_count for axis in range(3))
         outward = sum(
@@ -356,7 +392,8 @@ def validate(path: Path) -> str:
     return (
         f"[models] {path.name} ok — 2 hemispheres, {total_vertices} vertices, "
         f"{total_faces} triangles, 20 connected regions; closed intersection-free manifold geometry, "
-        f"outward winding/normals, plausible anatomical bounds, metadata and colors consistent ({'; '.join(messages)})"
+        f"outward winding/normals, quality triangles, plausible anatomical bounds, "
+        f"metadata and colors consistent ({'; '.join(messages)})"
     )
 
 

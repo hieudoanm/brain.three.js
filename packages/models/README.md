@@ -77,8 +77,10 @@ pnpm models:test
 Validation is dependency-free and checks the GLB container, embedded metadata,
 schema, LUT consistency, required attributes, metre-scale bounds, index safety,
 unit normals, outward winding, closed edge-manifold topology, spherical Euler
-characteristic, region-color agreement, per-hemisphere label coverage, and
-connectedness of every region.
+characteristic, generator-reported freedom from non-adjacent mesh intersections,
+triangle quality limits, anatomically plausible hemispheric dimensions,
+region-color agreement, per-hemisphere label coverage, and connectedness of
+every region.
 
 ## Layout
 
