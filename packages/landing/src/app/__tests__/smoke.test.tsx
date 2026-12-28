@@ -40,6 +40,19 @@ describe('docs/[[...slug]] page', () => {
     });
     expect(meta).toBeTruthy();
   });
+  it('generates metadata for a nested documentation page', async () => {
+    const mod = await import('../docs/[[...slug]]/page');
+    const params = await mod.generateStaticParams();
+    const nested = params.find(
+      (param) => Array.isArray(param.slug) && param.slug.length > 0
+    );
+    expect(nested).toBeTruthy();
+    const meta = await mod.generateMetadata({
+      params: Promise.resolve(nested ?? {}),
+    });
+    expect(meta.title).toBeTruthy();
+    expect(meta.alternates?.canonical).toMatch(/^\/docs\/.+\/$/);
+  });
 });
 
 describe('gallery page', () => {
