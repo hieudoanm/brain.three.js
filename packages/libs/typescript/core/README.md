@@ -37,6 +37,8 @@ await handle.update({
   vminmax: [-2, 2],
 });
 
+handle.rotate({ yaw: 15 });
+handle.setRotation({ yaw: 0, pitch: 0, roll: 0 });
 const png = await handle.toPNG();
 handle.dispose();
 ```
@@ -63,7 +65,7 @@ Acquisition-specific positions are not embedded in the atlas; coregister your ex
 
 ## Current API
 
-- `plotBrain(container, options)` — render detailed anatomy categorically or with region-wise scalar data and optional EEG/MEG/fMRI/fNIRS overlays.
+- `plotBrain(container, options)` — render detailed anatomy categorically or with region-wise scalar data and optional EEG/MEG/fMRI/fNIRS overlays. Supports an initial `rotation` option and live `rotate`/`setRotation` handle methods.
 - `getAvailableResources()` / `getAtlasRegions()` / `fetchLut()` — inspect the embedded atlas.
 - `loadGlbBrainAtlas()` / `parseGlbBrainAtlas()` — dependency-free GLB atlas loading.
 - `loadColormap()` — small built-in colormaps: `coolwarm`, `viridis`, `plasma`, `greys`, `gray`.

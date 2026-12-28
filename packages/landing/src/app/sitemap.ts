@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { getDocSlugs } from '@/lib/docs';
+import { GALLERY_PLOTS } from '@/lib/demo-plots';
 
 export const dynamic = 'force-static';
 
@@ -18,6 +19,11 @@ const sitemap = (): MetadataRoute.Sitemap => [
     changeFrequency: 'monthly',
     priority: 0.7,
   },
+  ...GALLERY_PLOTS.map((entry) => ({
+    url: `${SITE_URL}gallery/${entry.id}/`,
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  })),
   ...getDocSlugs()
     .filter((s) => s !== '')
     .map((s) => ({

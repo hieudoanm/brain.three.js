@@ -19,8 +19,20 @@ import { BrainScene } from '../render/scene';
 import { makeGeometry } from '../render/geometry';
 import { makeSurfaceMaterial } from '../render/materials';
 import { makeColorbarStrip, type ColorbarStrip } from '../render/colorbar';
-import { defaultSize, resolveLayout, resolveViews } from '../render/camera';
-import type { PlotHandle, Size, StyleName, ViewsOption } from '../render/types';
+import {
+  defaultSize,
+  normalizeViewRotation,
+  resolveLayout,
+  resolveViews,
+  rotateViews,
+} from '../render/camera';
+import type {
+  PlotHandle,
+  Size,
+  StyleName,
+  ViewRotation,
+  ViewsOption,
+} from '../render/types';
 
 export type Vec3 = [number, number, number];
 export type Rgba = [number, number, number, number];
@@ -91,6 +103,8 @@ export interface BrainOptions {
   data?: RegionData | null;
   atlas?: string;
   views?: ViewsOption;
+  /** initial camera orbit angles in degrees; interactive controls can update these without rebuilding geometry */
+  rotation?: ViewRotation;
   layout?: [number, number];
   size?: Size;
   cmap?: string;
@@ -458,9 +472,10 @@ export async function plotBrain(
   const base = assetBase(options.assets ?? {});
   const atlas = await loadGlbBrainAtlas(atlasName, base);
 
-  const views = resolveViews(options.views);
-  const layout = resolveLayout(views.length, options.layout ?? null);
-  const size = options.size ?? defaultSize(views.length, layout);
+  const baseViews = resolveViews(options.views);
+  let rotation = normalizeViewRotation(options.rotation);
+  const layout = resolveLayout(baseViews.length, options.layout ?? null);
+  const size = options.size ?? defaultSize(baseViews.length, layout);
   const style = options.style ?? 'default';
   const zoom = options.zoom ?? 1.2;
   const nanColor = parseColor(options.nanColor ?? [0.72, 0.72, 0.72]);
@@ -589,14 +604,35 @@ export async function plotBrain(
     container.appendChild(strip.element);
   }
 
-  scene.renderViews(views, layout, zoom);
+  const renderRotatedViews = () => {
+    scene.renderViews(rotateViews(baseViews, rotation), layout, zoom);
+  };
+  const setRotation = (next: ViewRotation) => {
+    rotation = normalizeViewRotation({ ...rotation, ...next });
+    renderRotatedViews();
+    return { ...rotation };
+  };
+  const rotate = (delta: ViewRotation) =>
+    setRotation({
+      yaw: rotation.yaw + (delta.yaw ?? 0),
+      pitch: rotation.pitch + (delta.pitch ?? 0),
+      roll: rotation.roll + (delta.roll ?? 0),
+    });
+
+  renderRotatedViews();
 
   const handle: PlotHandle = {
     element: container,
     update(opts) {
       handle.dispose();
-      return plotBrain(container, { ...options, ...opts } as BrainOptions);
+      return plotBrain(container, {
+        ...options,
+        rotation,
+        ...opts,
+      } as BrainOptions);
     },
+    setRotation,
+    rotate,
     async toPNG() {
       const gl = scene.canvas;
       const dpr = scene.renderer.getPixelRatio();

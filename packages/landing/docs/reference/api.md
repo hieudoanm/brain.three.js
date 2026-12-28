@@ -6,6 +6,13 @@ plotBrain(container, options?: BrainOptions): Promise<PlotHandle>
 
 Renders the consolidated whole-brain GLB. Options are documented in [plotBrain](/docs/plots/core/brain/) and [shared options](/docs/reference/options/).
 
+The returned `PlotHandle` exposes `update()`, `toPNG()`, `dispose()`, and camera-orbit methods:
+
+```ts
+handle.rotate({ yaw: 15 }); // incremental degrees
+handle.setRotation({ yaw: 0, pitch: 0 }); // absolute degrees; omitted angles are preserved
+```
+
 ## Resources
 
 ```ts

@@ -1,22 +1,24 @@
-"""Small dependency-free point-surface renderer used by the Python examples.
+"""Small dependency-free software surface renderer used by the Python examples.
 
-The renderer intentionally favors readability over realism. It uses the dense
-vertices of the reference-derived meshes as a depth-sorted point surface rather
-than rasterizing all 665k triangles in pure Python.
+The renderer rasterizes mesh triangles with a z-buffer and simple directional
+shading. It is intentionally self-contained: rendering is slower than a GPU or a
+scientific plotting package, but the examples need only Python's standard
+library and the shared ``brain.glb`` artifact.
 """
 
 from __future__ import annotations
 
 import math
 import struct
+from itertools import chain
 import zlib
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Iterable, Mapping
 
 from brainthree import BrainAtlas, BrainMesh
 
-CELL_W = 320
-CELL_H = 260
+CELL_W = 420
+CELL_H = 320
 
 VIEW_CONFIGS = {
     "left_lateral": ((-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "L"),
@@ -222,9 +224,10 @@ def _disc(
             if xx < 0 or xx >= width or yy < 0 or yy >= height:
                 continue
             index = yy * width + xx
-            if depth_test and z < zbuffer[index]:
-                continue
-            zbuffer[index] = max(zbuffer[index], z) if depth_test else zbuffer[index]
+            if depth_test:
+                if z < zbuffer[index]:
+                    continue
+                zbuffer[index] = max(zbuffer[index], z)
             _blend(pixels, width, xx, yy, color, alpha)
 
 
@@ -256,22 +259,30 @@ def _line(
 
 
 class Camera:
-    def __init__(self, points: Sequence[Sequence[float]], view: str, zoom: float, aspect: float):
+    def __init__(self, points: Iterable[Sequence[float]], view: str, zoom: float, aspect: float):
         direction, up, _side = VIEW_CONFIGS[view]
         self.zaxis = norm(direction)
         self.xaxis = norm(cross(up, self.zaxis))
         self.yaxis = cross(self.zaxis, self.xaxis)
-        mins = [min(p[i] for p in points) for i in range(3)]
-        maxs = [max(p[i] for p in points) for i in range(3)]
-        self.center = tuple((mins[i] + maxs[i]) / 2.0 for i in range(3))
-        xs = []
-        ys = []
+        mins = [math.inf, math.inf, math.inf]
+        maxs = [-math.inf, -math.inf, -math.inf]
+        min_x = math.inf
+        max_x = -math.inf
+        min_y = math.inf
+        max_y = -math.inf
         for point in points:
-            rel = sub(point, self.center)
-            xs.append(dot(rel, self.xaxis))
-            ys.append(dot(rel, self.yaxis))
-        self.half_w = (max(xs) - min(xs)) * 0.54 / zoom
-        self.half_h = (max(ys) - min(ys)) * 0.54 / zoom
+            for axis in range(3):
+                mins[axis] = min(mins[axis], point[axis])
+                maxs[axis] = max(maxs[axis], point[axis])
+            projected_x = dot(point, self.xaxis)
+            projected_y = dot(point, self.yaxis)
+            min_x = min(min_x, projected_x)
+            max_x = max(max_x, projected_x)
+            min_y = min(min_y, projected_y)
+            max_y = max(max_y, projected_y)
+        self.center = tuple((mins[i] + maxs[i]) / 2.0 for i in range(3))
+        self.half_w = (max_x - min_x) * 0.54 / zoom
+        self.half_h = (max_y - min_y) * 0.54 / zoom
         if self.half_w / self.half_h > aspect:
             self.half_h = self.half_w / aspect
         else:
@@ -296,9 +307,141 @@ def mesh_vertices(mesh: BrainMesh):
         yield (p[index], p[index + 1], p[index + 2])
 
 
-def draw_marker(projected, pixels, width, height, color, radius=3, alpha=1.0):
-    dummy_z = [1e30] * (width * height)
-    _disc(pixels, dummy_z, width, height, projected[0], projected[1], 0.0, color, radius, alpha, depth_test=False)
+def shade_color(color, factor: float):
+    return tuple(min(1.0, max(0.0, channel * factor)) for channel in color[:3])
+
+
+def raster_mesh(
+    pixels: bytearray,
+    zbuffer: list[float],
+    camera: Camera,
+    mesh: BrainMesh,
+    color,
+    width: int,
+    height: int,
+    *,
+    alpha: float = 1.0,
+    write_depth: bool = True,
+    shaded: bool = True,
+    shade_strength: float = 0.28,
+):
+    """Rasterize one triangle mesh into a cell using incremental barycentric
+    coordinates and back-face culling."""
+    positions = mesh.positions
+    faces = mesh.faces
+    projected = [
+        camera.screen(
+            (positions[index], positions[index + 1], positions[index + 2]),
+            0,
+            0,
+            width,
+            height,
+        )
+        for index in range(0, len(positions), 3)
+    ]
+    zaxis = camera.zaxis
+    inv_alpha = 1.0 - alpha
+
+    for face_index in range(0, len(faces), 3):
+        ia = faces[face_index] * 3
+        ib = faces[face_index + 1] * 3
+        ic = faces[face_index + 2] * 3
+        ax, ay, az = projected[faces[face_index]]
+        bx, by, bz = projected[faces[face_index + 1]]
+        cx, cy, cz = projected[faces[face_index + 2]]
+
+        ux = positions[ib] - positions[ia]
+        uy = positions[ib + 1] - positions[ia + 1]
+        uz = positions[ib + 2] - positions[ia + 2]
+        vx = positions[ic] - positions[ia]
+        vy = positions[ic + 1] - positions[ia + 1]
+        vz = positions[ic + 2] - positions[ia + 2]
+        nx = uy * vz - uz * vy
+        ny = uz * vx - ux * vz
+        nz = ux * vy - uy * vx
+        normal_length = math.sqrt(nx * nx + ny * ny + nz * nz)
+        if normal_length < 1e-12:
+            continue
+        facing = (nx * zaxis[0] + ny * zaxis[1] + nz * zaxis[2]) / normal_length
+        if facing <= 0.0:
+            continue
+
+        minx = max(0, int(math.floor(min(ax, bx, cx))))
+        maxx = min(width - 1, int(math.ceil(max(ax, bx, cx))))
+        miny = max(0, int(math.floor(min(ay, by, cy))))
+        maxy = min(height - 1, int(math.ceil(max(ay, by, cy))))
+        if minx > maxx or miny > maxy:
+            continue
+        denominator = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(denominator) < 1e-10:
+            continue
+
+        brightness = 1.0 - shade_strength * (1.0 - facing) if shaded else 1.0
+        shaded_color = shade_color(color, brightness)
+        red = int(shaded_color[0] * 255.0)
+        green = int(shaded_color[1] * 255.0)
+        blue = int(shaded_color[2] * 255.0)
+
+        w0_dx = (by - cy) / denominator
+        w0_dy = (cx - bx) / denominator
+        w1_dx = (cy - ay) / denominator
+        w1_dy = (ax - cx) / denominator
+        for yy in range(miny, maxy + 1):
+            py = yy + 0.5
+            row = yy * width
+            px = minx + 0.5
+            w0 = w0_dx * (px - cx) + w0_dy * (py - cy)
+            w1 = w1_dx * (px - cx) + w1_dy * (py - cy)
+            for xx in range(minx, maxx + 1):
+                w2 = 1.0 - w0 - w1
+                if w0 >= -1e-7 and w1 >= -1e-7 and w2 >= -1e-7:
+                    depth = w0 * az + w1 * bz + w2 * cz
+                    index = row + xx
+                    if depth > zbuffer[index]:
+                        if write_depth:
+                            zbuffer[index] = depth
+                        offset = index * 4
+                        if alpha >= 1.0:
+                            pixels[offset] = red
+                            pixels[offset + 1] = green
+                            pixels[offset + 2] = blue
+                            pixels[offset + 3] = 255
+                        else:
+                            pixels[offset] = int(pixels[offset] * inv_alpha + red * alpha)
+                            pixels[offset + 1] = int(pixels[offset + 1] * inv_alpha + green * alpha)
+                            pixels[offset + 2] = int(pixels[offset + 2] * inv_alpha + blue * alpha)
+                            pixels[offset + 3] = 255
+                w0 += w0_dx
+                w1 += w1_dx
+
+
+def draw_marker(
+    projected,
+    pixels,
+    width,
+    height,
+    color,
+    radius=3,
+    alpha=1.0,
+    *,
+    zbuffer: list[float] | None = None,
+):
+    if zbuffer is None:
+        _disc(pixels, [], width, height, projected[0], projected[1], 0.0, color, radius, alpha, depth_test=False)
+    else:
+        _disc(
+            pixels,
+            zbuffer,
+            width,
+            height,
+            projected[0],
+            projected[1],
+            projected[2] if len(projected) > 2 else 0.0,
+            color,
+            radius,
+            alpha,
+            depth_test=True,
+        )
 
 
 def render_brain_plot(
@@ -314,7 +457,7 @@ def render_brain_plot(
     nan_color=(0.70, 0.70, 0.70),
     zoom=1.05,
     show_scaffold=False,
-    scaffold_alpha=0.12,
+    scaffold_alpha=0.16,
     eeg=None,
     meg=None,
     fmri=None,
@@ -322,7 +465,7 @@ def render_brain_plot(
     cell_width: int = CELL_W,
     cell_height: int = CELL_H,
 ):
-    """Render a readable multimodal point-surface figure to PNG.
+    """Render a shaded multimodal triangle-surface figure to PNG.
 
     Overlay dictionaries use the same coordinate conventions as the TypeScript
     API: atlas-centered anatomical RAS millimetres.
@@ -358,9 +501,9 @@ def render_brain_plot(
             for mesh in selected
             if side == "both" or mesh.hemisphere in {side, "M"}
         ]
-        frame_points = [vertex for mesh in visible for vertex in mesh_vertices(mesh)]
+        frame_points = chain.from_iterable(mesh_vertices(mesh) for mesh in visible)
         if show_scaffold:
-            frame_points.extend(mesh_vertices(atlas.scaffolds[0]))
+            frame_points = chain(frame_points, mesh_vertices(atlas.scaffolds[0]))
         if not frame_points:
             continue
         camera = Camera(frame_points, view, zoom, cell_width / cell_height)
@@ -370,7 +513,9 @@ def render_brain_plot(
         def screen(point):
             return camera.screen(point, 0, 0, cell_width, cell_height)
 
-        # Anatomical point surface, depth tested.
+        # Anatomical triangle surfaces, depth-tested and shaded. This is the
+        # slow part of the dependency-free renderer, but produces continuous
+        # anatomical surfaces rather than a sparse point cloud.
         for mesh in visible:
             if data_values:
                 color = color_for_value(
@@ -378,23 +523,40 @@ def render_brain_plot(
                 )
             else:
                 color = mesh.colors[:3]
-            radius = 1
-            for point in mesh_vertices(mesh):
-                x, y, z = screen(point)
-                _disc(cell_pixels, zbuffer, cell_width, cell_height, x, y, z, color, radius, 1.0)
+            raster_mesh(
+                cell_pixels,
+                zbuffer,
+                camera,
+                mesh,
+                color,
+                cell_width,
+                cell_height,
+            )
 
-        # Transparent scalp scaffold after anatomy: front shell tints anatomy,
-        # while the rear shell remains hidden by depth.
+        # Transparent scalp scaffold after anatomy. Only camera-facing scaffold
+        # triangles are rasterized; they tint the anatomy without replacing its
+        # depth buffer, while the rear shell remains hidden.
         if show_scaffold:
-            scaffold = atlas.scaffolds[0]
-            tint = (0.72, 0.66, 0.60)
-            for point in mesh_vertices(scaffold):
-                x, y, z = screen(point)
-                _disc(cell_pixels, zbuffer, cell_width, cell_height, x, y, z, tint, 2, scaffold_alpha)
+            raster_mesh(
+                cell_pixels,
+                zbuffer,
+                camera,
+                atlas.scaffolds[0],
+                (0.72, 0.66, 0.60),
+                cell_width,
+                cell_height,
+                alpha=scaffold_alpha,
+                write_depth=False,
+                shaded=True,
+                shade_strength=0.12,
+            )
 
         def projected_sensor(point):
-            x, y, _z = screen(point)
-            return (x, y)
+            return screen(point)
+
+        marker_scale = max(1.0, cell_width / 320.0)
+        fmri_radius = max(3, int(round(3 * marker_scale)))
+        sensor_radius = max(3, int(round(3 * marker_scale)))
 
         if fmri:
             points = fmri.get("points", [])
@@ -402,14 +564,14 @@ def render_brain_plot(
             for index, point in enumerate(points):
                 value = values[index] if index < len(values) else math.nan
                 color = color_for_value(value, vmin, vmax, cmap, parse_color("red"))
-                draw_marker(projected_sensor(point), cell_pixels, cell_width, cell_height, color, 2, 0.95)
+                draw_marker(projected_sensor(point), cell_pixels, cell_width, cell_height, color, fmri_radius, 0.95, zbuffer=zbuffer)
 
         if eeg:
             electrodes = eeg.get("electrodes", [])
             for index, sensor in enumerate(electrodes):
                 value = sensor.get("value", math.nan)
                 color = color_for_value(value, vmin, vmax, cmap, parse_color("blue"))
-                draw_marker(projected_sensor(sensor["position"]), cell_pixels, cell_width, cell_height, color, 3, 1.0)
+                draw_marker(projected_sensor(sensor["position"]), cell_pixels, cell_width, cell_height, color, sensor_radius, 1.0)
 
         if meg:
             sensors = meg.get("sensors", [])
@@ -421,8 +583,8 @@ def render_brain_plot(
                     length = meg.get("orientation_length", 10.0)
                     direction = norm(orientation)
                     end = tuple(sensor["position"][axis] + direction[axis] * length for axis in range(3))
-                    _line(cell_pixels, cell_width, cell_height, xy, projected_sensor(end), (0.12, 0.12, 0.12), 0, 0.8)
-                draw_marker(xy, cell_pixels, cell_width, cell_height, color, 3, 1.0)
+                    _line(cell_pixels, cell_width, cell_height, xy, projected_sensor(end), (0.12, 0.12, 0.12), 1, 0.8)
+                draw_marker(xy, cell_pixels, cell_width, cell_height, color, sensor_radius, 1.0)
 
         if fnirs:
             sources = fnirs.get("sources", [])
@@ -448,9 +610,9 @@ def render_brain_plot(
                     0.85,
                 )
             for source in sources:
-                draw_marker(projected_sensor(source["position"]), cell_pixels, cell_width, cell_height, parse_color("red"), 3, 1.0)
+                draw_marker(projected_sensor(source["position"]), cell_pixels, cell_width, cell_height, parse_color("red"), sensor_radius, 1.0)
             for detector in detectors:
-                draw_marker(projected_sensor(detector["position"]), cell_pixels, cell_width, cell_height, parse_color("blue"), 3, 1.0)
+                draw_marker(projected_sensor(detector["position"]), cell_pixels, cell_width, cell_height, parse_color("blue"), sensor_radius, 1.0)
 
         # Composite the cell into the figure.
         for yy in range(cell_height):

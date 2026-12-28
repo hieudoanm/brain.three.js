@@ -17,6 +17,15 @@ export interface ViewConfig {
   side: 'L' | 'R' | 'both';
 }
 
+/** Camera orbit angles in degrees. Yaw is around anatomical superior (z);
+ * pitch is around each view's horizontal screen axis; roll is around the
+ * view direction. */
+export interface ViewRotation {
+  yaw?: number;
+  pitch?: number;
+  roll?: number;
+}
+
 export type ViewsOption =
   ViewName[] | Record<string, ViewConfig> | null | undefined;
 
@@ -30,6 +39,10 @@ export interface PlotHandle {
   readonly element: HTMLElement;
   /** Re-render with new options (merged over the originals). */
   update(options: Record<string, unknown>): Promise<PlotHandle> | PlotHandle;
+  /** Set absolute camera orbit angles in degrees without rebuilding geometry. */
+  setRotation?(rotation: ViewRotation): Required<ViewRotation>;
+  /** Add camera orbit angle deltas in degrees without rebuilding geometry. */
+  rotate?(delta: ViewRotation): Required<ViewRotation>;
   /** Render the current scene (plus colorbar) to a PNG data URL. */
   toPNG(): Promise<string>;
   /** Release GPU resources and remove the canvas. */

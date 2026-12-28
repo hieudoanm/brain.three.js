@@ -59,5 +59,6 @@ export type {
   StyleName,
   ViewConfig,
   ViewName,
+  ViewRotation,
   ViewsOption,
 } from './render/types';

@@ -4,7 +4,7 @@ import GalleryClient from './gallery-client';
 export const metadata: Metadata = {
   title: 'Gallery',
   description:
-    'Live visualisations of the consolidated multimodal brain.glb rendered by brain.three.js. Each card is a live WebGL plot.',
+    'Example cards for the consolidated multimodal brain.glb rendered by brain.three.js. Each detail page contains a live WebGL plot.',
   alternates: { canonical: '/gallery/' },
 };
 

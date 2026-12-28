@@ -15,6 +15,7 @@ export default function HeroCorticalPlot() {
         size: { width: 640, height: 480 },
       }}
       fit
+      rotatable
       className="block w-full"
       style={{ minHeight: 300 }}
     />

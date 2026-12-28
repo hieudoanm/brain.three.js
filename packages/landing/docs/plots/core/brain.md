@@ -113,6 +113,22 @@ await plotBrain(container, {
 
 Sources and detectors can be referenced by index or name. Channels render as tubes; optodes render as red/blue spheres.
 
+## Camera rotation
+
+Pass an initial orbit or adjust the live handle without rebuilding anatomy:
+
+```ts
+const handle = await plotBrain(container, {
+  systems: ['cortical'],
+  rotation: { yaw: 20, pitch: 8 },
+});
+
+handle.rotate({ yaw: 15 });
+handle.setRotation({ yaw: 0, pitch: 0, roll: 0 });
+```
+
+Angles are degrees. `yaw` orbits around anatomical superior, `pitch` tilts around each viewport's horizontal screen axis, and `roll` rotates the view in plane.
+
 ## Selection and rendering
 
 Use `systems` to focus on anatomical systems (`cortical`, `subcortical`, `thalamic`, `cerebellar`, `brainstem`, `white_matter_tract`, `ventricular`) or `structures` for exact names. `showScaffold` adds the transparent scalp envelope. All [shared options](/docs/reference/options/) apply.

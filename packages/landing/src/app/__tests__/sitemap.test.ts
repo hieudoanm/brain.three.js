@@ -12,8 +12,10 @@ describe('sitemap', () => {
       `${SITE_URL}gallery/`,
       `${SITE_URL}docs/`,
     ]);
-    // every docs page is listed too
-    expect(urls.length).toBeGreaterThan(10);
+    // every gallery detail page and docs page is listed too
+    expect(urls.length).toBeGreaterThan(16);
+    expect(urls).toContain(`${SITE_URL}gallery/whole-brain-atlas/`);
+    expect(urls).toContain(`${SITE_URL}gallery/fnirs-channels/`);
     expect(urls).toContain(`${SITE_URL}docs/guides/quickstart/`);
     expect(urls).toContain(`${SITE_URL}docs/plots/core/brain/`);
   });

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Size, ViewConfig } from './types';
+import type { Size, ViewConfig, ViewRotation } from './types';
 
 /**
  * Camera/view configuration, ported from yabplot/scene.py.
@@ -17,6 +17,81 @@ export const VIEW_CONFIGS: Record<string, ViewConfig> = {
 };
 
 export const ALL_VIEW_NAMES = Object.keys(VIEW_CONFIGS);
+
+function finiteAngle(value: number | undefined, name: string): number {
+  if (value === undefined) return 0;
+  if (!Number.isFinite(value)) {
+    throw new Error(`brain.three.js: view rotation ${name} must be finite`);
+  }
+  return value;
+}
+
+export function normalizeViewRotation(
+  rotation: ViewRotation | null | undefined
+): Required<ViewRotation> {
+  return {
+    yaw: finiteAngle(rotation?.yaw, 'yaw'),
+    pitch: finiteAngle(rotation?.pitch, 'pitch'),
+    roll: finiteAngle(rotation?.roll, 'roll'),
+  };
+}
+
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
+/** Rotate one anatomical camera configuration. Angles are degrees. Yaw is
+ * applied around anatomical superior; pitch is applied around the view's
+ * horizontal screen axis so up/down controls tilt each viewport in the
+ * direction the user sees; roll rotates the camera in its own plane. */
+export function rotateViewConfig(
+  cfg: ViewConfig,
+  rotation: ViewRotation | null | undefined
+): ViewConfig {
+  const resolved = normalizeViewRotation(rotation);
+  const dir = new THREE.Vector3(...cfg.pos);
+  const up = new THREE.Vector3(...cfg.up);
+  if (dir.lengthSq() < 1e-12 || up.lengthSq() < 1e-12) {
+    throw new Error('brain.three.js: view position/up vectors must be nonzero');
+  }
+  dir.normalize();
+  up.normalize();
+
+  if (resolved.yaw !== 0) {
+    const radians = (resolved.yaw * Math.PI) / 180;
+    dir.applyAxisAngle(Z_AXIS, radians);
+    up.applyAxisAngle(Z_AXIS, radians);
+  }
+  if (resolved.pitch !== 0) {
+    const right = new THREE.Vector3().crossVectors(dir, up);
+    if (right.lengthSq() < 1e-12) {
+      throw new Error(
+        'brain.three.js: view position/up vectors must not be parallel'
+      );
+    }
+    right.normalize();
+    const radians = (resolved.pitch * Math.PI) / 180;
+    dir.applyAxisAngle(right, radians);
+    up.applyAxisAngle(right, radians);
+  }
+  if (resolved.roll !== 0) {
+    up.applyAxisAngle(dir, (resolved.roll * Math.PI) / 180);
+  }
+
+  return {
+    pos: [dir.x, dir.y, dir.z],
+    up: [up.x, up.y, up.z],
+    side: cfg.side,
+  };
+}
+
+export function rotateViews(
+  views: [string, ViewConfig][],
+  rotation: ViewRotation | null | undefined
+): [string, ViewConfig][] {
+  return views.map(([name, cfg]) => [
+    name,
+    rotateViewConfig({ ...cfg, pos: [...cfg.pos], up: [...cfg.up] }, rotation),
+  ]);
+}
 
 export function resolveViews(
   views: string[] | Record<string, ViewConfig> | null | undefined

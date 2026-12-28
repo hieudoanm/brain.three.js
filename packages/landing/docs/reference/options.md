@@ -2,14 +2,15 @@ These options are shared by `plotBrain` and the framework bindings.
 
 ## Views and layout
 
-| Option   | Type                | Default      | Notes                                                                                                           |
-| -------- | ------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| `views`  | array or record     | all 8 views  | `left_lateral`, `right_lateral`, `left_medial`, `right_medial`, `superior`, `inferior`, `anterior`, `posterior` |
-| `layout` | `[rows, cols]`      | automatic    | explicit grid shape                                                                                             |
-| `size`   | `{ width, height }` | 300×250/cell | pixel size of the complete figure                                                                               |
-| `zoom`   | number              | `1.2`        | larger zooms in                                                                                                 |
+| Option     | Type                   | Default      | Notes                                                                                                           |
+| ---------- | ---------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `views`    | array or record        | all 8 views  | `left_lateral`, `right_lateral`, `left_medial`, `right_medial`, `superior`, `inferior`, `anterior`, `posterior` |
+| `layout`   | `[rows, cols]`         | automatic    | explicit grid shape                                                                                             |
+| `size`     | `{ width, height }`    | 300×250/cell | pixel size of the complete figure                                                                               |
+| `zoom`     | number                 | `1.2`        | larger zooms in                                                                                                 |
+| `rotation` | `{ yaw, pitch, roll }` | zero         | initial camera orbit angles in degrees                                                                          |
 
-All views render through one WebGL context using scissor viewports.
+All views render through one WebGL context using scissor viewports. `yaw` orbits around anatomical superior, `pitch` tilts each viewport around its horizontal screen axis, and `roll` rotates the camera in its own plane. Updating rotation re-renders camera views without rebuilding geometry.
 
 ## Anatomy selection
 

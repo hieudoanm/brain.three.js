@@ -4,12 +4,13 @@ These examples load the packaged multimodal `brain.glb` atlas through the
 dependency-free `brainthree` Python loader and render cortical anatomy,
 subcortical anatomy, and EEG/MEG/fMRI/fNIRS-style overlays to PNG.
 
-The renderer in `brain_render.py` is a small standard-library point-surface
-renderer. It is intended as a readable example and test fixture generator, not
-as a replacement for a hardware-accelerated scientific renderer such as PyVista.
-Sensor positions in these files are illustrative only; real EEG/MEG/ fNIRS
-coordinates and fMRI sample positions must come from a coregistered experiment
-in atlas-centered anatomical RAS millimetres.
+The renderer in `brain_render.py` is a small standard-library software triangle
+renderer with z-buffering and directional shading. It renders each view at
+420×320 pixels by default and is intended as a readable example and test fixture
+generator, not as a replacement for a hardware-accelerated scientific renderer
+such as PyVista. Sensor positions in these files are illustrative only; real
+EEG/MEG/fNIRS coordinates and fMRI sample positions must come from a
+coregistered experiment in atlas-centered anatomical RAS millimetres.
 
 ## Run
 
