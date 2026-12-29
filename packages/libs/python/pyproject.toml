@@ -7,7 +7,7 @@ name = "brainthree"
 version = "0.0.1"
 description = "Python loaders and utilities for brain.three.js shared brain models"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = "==3.15.3"
 license = "MIT"
 authors = [
   { name = "hieudoanm", email = "hieu.doan.professional@gmail.com" }
