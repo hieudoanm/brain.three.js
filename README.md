@@ -17,18 +17,6 @@ EEG/MEG/fMRI/fNIRS and connectome overlays in anatomical coordinates.
 Topics: `brain`, `visualization`, `threejs`, `webgl`, `typescript`, `python`,
 `gltf`, `eeg`, `meg`, `fmri`, `fnirs`, `connectome`
 
-## Table of Contents
-
-- [Features](#features)
-- [Gallery](#gallery)
-- [Get Started](#get-started)
-- [Packages](#packages)
-- [Models](#models)
-- [Commands](#commands)
-- [Contributing](#contributing)
-- [Provenance and caveats](#provenance-and-caveats)
-- [License](#license)
-
 ## Features
 
 - **One detailed GLB atlas** — 283 anatomical structure meshes plus a scalp
@@ -135,19 +123,6 @@ await plotBrain(container, {
 });
 ```
 
-## Packages
-
-| Path                               | Package                   | Purpose                                                                    |
-| ---------------------------------- | ------------------------- | -------------------------------------------------------------------------- |
-| `packages/models/`                 | `brainthree-models`       | Python/uv-only GLB atlas generation, validation, and distribution.         |
-| `packages/libs/typescript/core/`   | `@brain.three.js/core`    | Core browser renderer and dependency-free TypeScript GLB atlas loader.     |
-| `packages/libs/typescript/react/`  | `@brain.three.js/react`   | React bindings — `useBrainPlot` hook + `BrainPlot` component.              |
-| `packages/libs/typescript/solid/`  | `@brain.three.js/solid`   | Solid bindings — `createBrainPlot` + `BrainPlot` component.                |
-| `packages/libs/typescript/vue/`    | `@brain.three.js/vue`     | Vue bindings — `useBrainPlot` composable + `BrainPlot` component.          |
-| `packages/libs/typescript/svelte/` | `@brain.three.js/svelte`  | Svelte bindings — `createBrainPlot` stores + `BrainPlot` component.        |
-| `packages/libs/python/`            | `brainthree`              | Dependency-free Python GLB model loader with packaged atlas assets.        |
-| `packages/landing/`                | `@brain.three.js/landing` | Next.js static-export site showcasing the libraries (`/gallery`, `/docs`). |
-
 ## Models
 
 `packages/models/atlases/brain.glb` is generated deterministically from pinned,
@@ -174,37 +149,9 @@ print(atlas.structures_by_name['L_precentral_gyrus'].vertex_count)
 
 Python rendering examples are in [`examples/python`](examples/python/).
 
-## Commands
-
-```bash
-pnpm install
-pnpm --filter @brain.three.js/landing dev   # site on :3000
-pnpm typecheck && pnpm lint && pnpm test && pnpm build
-```
-
-Focused validation:
-
-```bash
-pnpm models:test
-pnpm python:test
-pnpm --filter @brain.three.js/core typecheck
-pnpm --filter @brain.three.js/core test
-pnpm --filter @brain.three.js/landing build
-```
-
 ## Contributing
 
-Conventions: pnpm workspace + Turborepo, Conventional Commits (Husky +
-commitlint), strict TypeScript, Node `26.15.1`, pnpm `12.31.0`, plus uv and
-Blender for atlas regeneration/preview rendering.
-
-- `packages/models/` is the source of truth for atlas geometry and metadata.
-- `packages/libs/typescript/core/assets/models/` and
-  `packages/libs/python/src/brainthree/assets/models/` are copied by model
-  generation — do not hand-edit.
-- Framework bindings stay headless; visual styling belongs to the consumer.
-- Keep TypeScript and Python GLB readers independent of heavyweight
-  parser/runtime dependencies unless there is a strong reason.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Provenance and caveats
 
