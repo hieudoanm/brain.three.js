@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Set up Node.js via ovm
-        uses: hieudoanm/open.version.manager@3b8c000241447f9c6c5b820139eb183bfca0bdd8 # master
+        uses: hieudoanm/open.version.manager@master
         with:
           install: node
       - name: Install dependencies
@@ -89,4 +89,4 @@ jobs:
       id-token: write
     steps:
       - name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        uses: actions/deploy-pages@v5.0.1
